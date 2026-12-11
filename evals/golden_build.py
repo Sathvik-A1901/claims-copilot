@@ -11,12 +11,14 @@ relative to their share of the data.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 import duckdb
 
 from ingest.config import Settings
+from ingest.derive import policy_form_sql
 
 GOLDEN_DIR = Path(__file__).parent / "golden"
 MIN_LOSS_DATE = "2001-01-01"
@@ -24,13 +26,7 @@ MIN_LOSS_DATE = "2001-01-01"
 STRATA_SQL = """
 WITH base AS (
   SELECT *,
-    CASE
-      WHEN upper(coalesce(CAST("condominiumCoverageTypeCode" AS VARCHAR), '')) IN ('A','H','L')
-        THEN 'RCBAP'
-      WHEN "occupancyType" IN (3,4,6,13,15,17,18,19) THEN 'GENERAL_PROPERTY'
-      WHEN "occupancyType" IS NULL THEN NULL
-      ELSE 'DWELLING'
-    END AS policy_form,
+    {policy_form_case} AS policy_form,
     CASE WHEN coalesce("amountPaidOnBuildingClaim",0) + coalesce("amountPaidOnContentsClaim",0)
               + coalesce("amountPaidOnIncreasedCostOfComplianceClaim",0) > 0
          THEN 'PAID' ELSE 'CLOSED_WITHOUT_PAYMENT' END AS outcome,
@@ -65,6 +61,14 @@ def allocate(sizes: dict[str, int], total: int) -> dict[str, int]:
     return alloc
 
 
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def _count(con: duckdb.DuckDBPyConnection, path: Path) -> int:
     row = con.execute(f"SELECT count(*) FROM read_parquet('{path}')").fetchone()
     return int(row[0]) if row else 0
@@ -72,8 +76,9 @@ def _count(con: duckdb.DuckDBPyConnection, path: Path) -> int:
 
 def build(parquet: Path, size: int, seed: int, out: Path) -> dict[str, object]:
     con = duckdb.connect()
+    strata_sql = STRATA_SQL.format(min_date=MIN_LOSS_DATE, policy_form_case=policy_form_sql())
     con.execute(
-        f"CREATE TEMP TABLE s AS {STRATA_SQL.format(min_date=MIN_LOSS_DATE)}",
+        f"CREATE TEMP TABLE s AS {strata_sql}",
         {"path": str(parquet)},
     )
     rows = con.execute(
@@ -97,7 +102,8 @@ def build(parquet: Path, size: int, seed: int, out: Path) -> dict[str, object]:
         "seed": seed,
         "min_loss_date": MIN_LOSS_DATE,
         "strata": {k: v for k, v in sorted(alloc.items()) if v},
-        "source": str(parquet),
+        "source": parquet.name,
+        "source_sha256": _sha256(parquet),
     }
     out.with_suffix(".json").write_text(json.dumps(summary, indent=2))
     return summary
