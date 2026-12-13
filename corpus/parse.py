@@ -47,12 +47,43 @@ def _text(el: ET.Element) -> str:
     return re.sub(r"\s+", " ", "".join(el.itertext())).strip()
 
 
-def _is_heading(el: ET.Element, text: str) -> bool:
-    if el.tag in HEADING_TAGS:
-        return True
-    # Some editions set headings as an emphasised run filling a whole paragraph.
-    emph = el.find("E")
-    return el.tag == "P" and emph is not None and _text(emph) == text
+def _heading_level(el: ET.Element) -> int | None:
+    """1 = article, 2 = section, 3+ = lower; None if the tag carries no level."""
+    tag = el.tag
+    if tag == "HD":
+        tag = el.get("SOURCE", "HD")
+    if tag in {"HD1", "HD2", "HD3"}:
+        return int(tag[-1])
+    return None
+
+
+def _inline_heading(el: ET.Element, text: str) -> tuple[str, str] | None:
+    """A paragraph that is a heading: an emphasised run covering the whole paragraph
+    (returns (heading, "")), or "J. <I>Requirements in Case of Loss.</I> body..."
+    (returns ("J. Requirements in Case of Loss", "body..."))."""
+    if el.tag != "P":
+        return None
+    emph = next((c for c in el if c.tag in {"E", "I"}), None)
+    if emph is None:
+        return None
+    emph_text = _text(emph)
+    if emph_text == text:
+        return text, ""
+    lead = re.sub(r"\s+", " ", el.text or "").strip()
+    if re.fullmatch(r"[A-Z]\.", lead) and emph_text:
+        rest = text[len(lead) :].strip()
+        rest = rest[len(emph_text) :].strip() if rest.startswith(emph_text) else rest
+        return f"{lead} {emph_text.rstrip('.')}", rest
+    return None
+
+
+def _emph_ends_sentence(el: ET.Element) -> bool:
+    emph = next((c for c in el if c.tag in {"E", "I"}), None)
+    return emph is not None and _text(emph).endswith(".")
+
+
+def _next_letter(section: str) -> str:
+    return "A" if not section else chr(ord(section) + 1)
 
 
 def _appendices(root: ET.Element) -> list[tuple[str, ET.Element]]:
@@ -87,15 +118,41 @@ def parse_appendix(appendix: str, el: ET.Element) -> list[Clause]:
         text = _text(child)
         if not text or APPENDIX_RE.search(text):
             continue
-        heading = _is_heading(child, text)
-        if heading and (m := ARTICLE_RE.match(text)):
+        level = _heading_level(child)
+        inline = None if level is not None or child.tag != "P" else _inline_heading(child, text)
+        # "B. <I>Flood,</I> as used in this policy..." is a defined term, not a heading:
+        # an inline heading must end in a period and continue the A, B, C... run.
+        if (
+            inline
+            and inline[1]
+            and not (inline[0][0] == _next_letter(section) and _emph_ends_sentence(child))
+        ):
+            inline = None
+        is_heading = level is not None or child.tag in HEADING_TAGS or inline is not None
+        head, body = inline if inline else (text, "")
+        art = ARTICLE_RE.match(head) if is_heading else None
+        sec = SECTION_RE.match(head) if is_heading and article != "PREAMBLE" else None
+        # I, V and X read as both a roman article and a section letter. The tag level
+        # decides when there is one; otherwise a letter that continues the current
+        # article's A, B, C... run is a section.
+        if art and sec:
+            if level is not None:
+                art, sec = (art, None) if level == 1 else (None, sec)
+            elif sec["num"] == _next_letter(section):
+                art = None
+            else:
+                sec = None
+        if art:
             flush()
-            article, section, title, buf = m["num"], "", m["title"].strip(), []
-        elif heading and article != "PREAMBLE" and (m := SECTION_RE.match(text)):
+            article, section, title, buf = art["num"], "", art["title"].strip(), []
+        elif sec:
             flush()
-            section, title, buf = m["num"], m["title"].strip(), []
+            section, title, buf = sec["num"], sec["title"].strip().rstrip("."), []
         else:
             buf.append(text)
+            continue
+        if body:
+            buf.append(body)
     flush()
     return clauses
 

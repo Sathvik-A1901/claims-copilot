@@ -61,7 +61,7 @@ def main() -> None:
             out = RAW / "ecfr" / f"{d}.xml"
             out.parent.mkdir(exist_ok=True)
             out.write_bytes(resp.content)
-            manifest[str(out.relative_to(RAW))] = {
+            manifest[out.relative_to(RAW).as_posix()] = {
                 "url": f"{url}?part=61",
                 "sha256": sha256(resp.content),
             }
@@ -77,7 +77,7 @@ def main() -> None:
             out = RAW / "govinfo" / f"{y}.xml"
             out.parent.mkdir(exist_ok=True)
             out.write_bytes(text)
-            manifest[str(out.relative_to(RAW))] = {"url": url, "sha256": sha256(text)}
+            manifest[out.relative_to(RAW).as_posix()] = {"url": url, "sha256": sha256(text)}
             print("govinfo", y, len(text))
     manifest_meta = {"fetched_at": datetime.now(UTC).isoformat(), "files": manifest}
     (RAW / "manifest.json").write_text(json.dumps(manifest_meta, indent=2))

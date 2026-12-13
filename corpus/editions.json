@@ -1,0 +1,79 @@
+[
+  {
+    "edition_id": "2000-12-31",
+    "sources": [
+      "govinfo/2001.xml",
+      "govinfo/2002.xml"
+    ],
+    "fingerprint": "3f772e825a6c8194a6e0fcb80bce8e32f413620c77a479514998640d66873deb",
+    "clauses": 103
+  },
+  {
+    "edition_id": "2003-10-01",
+    "sources": [
+      "govinfo/2003.xml",
+      "govinfo/2004.xml"
+    ],
+    "fingerprint": "75d7ae1914a906d7523f2e848090de84d09f0886fefe4010ab3a8dae406e07d3",
+    "clauses": 103
+  },
+  {
+    "edition_id": "2005-10-01",
+    "sources": [
+      "govinfo/2005.xml",
+      "govinfo/2006.xml",
+      "govinfo/2007.xml",
+      "govinfo/2008.xml"
+    ],
+    "fingerprint": "b6e5a7e3d27f97112aea0ff27294efbc891f8dbe7ca060a074cb0695a9e9cf21",
+    "clauses": 103
+  },
+  {
+    "edition_id": "2009-10-01",
+    "sources": [
+      "govinfo/2009.xml",
+      "govinfo/2010.xml"
+    ],
+    "fingerprint": "cc2eff2d4d258eaacd0a2bd290f5ed879451004ce5f71247ffe52680e063dfbf",
+    "clauses": 103
+  },
+  {
+    "edition_id": "2011-10-01",
+    "sources": [
+      "govinfo/2011.xml",
+      "govinfo/2012.xml",
+      "govinfo/2013.xml",
+      "govinfo/2014.xml",
+      "govinfo/2015.xml",
+      "govinfo/2016.xml"
+    ],
+    "fingerprint": "cd4ef5ae976b0e09e8f62935ae4296ec7fb28f695cdeb7c3a1f21d2eb6cf3846",
+    "clauses": 103
+  },
+  {
+    "edition_id": "2017-01-03",
+    "sources": [
+      "ecfr/2017-01-03.xml",
+      "ecfr/2018-07-05.xml",
+      "ecfr/2020-07-20.xml",
+      "ecfr/2021-02-18.xml",
+      "ecfr/2021-06-11.xml",
+      "ecfr/2021-08-25.xml",
+      "ecfr/2021-08-31.xml"
+    ],
+    "fingerprint": "96525628e112d728c23ecee722f2d64ca59e1f6d783863813b9be869bdbc5973",
+    "clauses": 103
+  },
+  {
+    "edition_id": "2021-10-01",
+    "sources": [
+      "ecfr/2021-10-01.xml",
+      "ecfr/2021-11-09.xml",
+      "ecfr/2021-11-12.xml",
+      "ecfr/2024-11-01.xml",
+      "ecfr/2024-12-31.xml"
+    ],
+    "fingerprint": "e03c28968cfdc3e87c80d59675cc7b27d0a72b71d58053a9af2d5f9c0ca549f4",
+    "clauses": 106
+  }
+]
