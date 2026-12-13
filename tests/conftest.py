@@ -26,6 +26,11 @@ def tiny_claims(tmp_path: Path) -> Path:
             "buildingDamageAmount": [500.0 * (i % 7) ** 3 for i in range(n)],
             "contentsDamageAmount": [100.0 * i for i in range(n)],
             "netBuildingPaymentAmount": [900.0 * i for i in range(n)],
+            # Unpaid rows (every 4th): alternate a real decision code with a clerical one.
+            "nonPaymentReasonBuilding": [
+                ("06" if i % 8 == 0 else "98") if i % 4 == 0 else None for i in range(n)
+            ],
+            "nonPaymentReasonContents": [None] * n,
         }
     )
     path = tmp_path / "claims.parquet"

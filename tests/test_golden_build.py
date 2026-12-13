@@ -19,3 +19,11 @@ def test_build_is_deterministic_and_filters_dates(tiny_claims: Path, tmp_path: P
     assert s1["size"] == 30
     assert sorted(t1.column("id").to_pylist()) == sorted(t2.column("id").to_pylist())
     assert min(t1.column("dateOfLoss").to_pylist()).year >= 2001
+
+
+def test_unpaid_claims_need_a_decision_code(tiny_claims: Path, tmp_path: Path) -> None:
+    out = tmp_path / "g.parquet"
+    build(tiny_claims, 60, 7, out)
+    rows = pq.read_table(out).to_pylist()
+    unpaid = [r for r in rows if r["outcome"] == "CLOSED_WITHOUT_PAYMENT"]
+    assert unpaid and all(r["nonPaymentReasonBuilding"] == "06" for r in unpaid)
