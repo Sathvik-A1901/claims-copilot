@@ -1,0 +1,117 @@
+{
+  "fetched_at": "2026-12-13T20:54:50.645392+00:00",
+  "files": {
+    "ecfr/2017-01-03.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2017-01-03/title-44.xml?part=61",
+      "sha256": "81867af60d6062e3b49e335ccab0cdd006aa42b7a1830a65b19b53d47afb0ebf"
+    },
+    "ecfr/2018-07-05.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2018-07-05/title-44.xml?part=61",
+      "sha256": "f1c4cf1caa42c37d57f820f1a79977d191828987af9846c7b0d53638fc428b69"
+    },
+    "ecfr/2020-07-20.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2020-07-20/title-44.xml?part=61",
+      "sha256": "a24e8dbddf4ea49e88d8ce765a7996b624cd32b258f4f02dfe3857e37f55c813"
+    },
+    "ecfr/2021-02-18.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2021-02-18/title-44.xml?part=61",
+      "sha256": "a293740382ae8c3decc74508faa4bae447b885a019fcbaea8844c7bd7a0213cf"
+    },
+    "ecfr/2021-06-11.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2021-06-11/title-44.xml?part=61",
+      "sha256": "5396a4722cae3da01374c13dd10d397155c3375f505ab26dbacc785328bbea9d"
+    },
+    "ecfr/2021-08-25.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2021-08-25/title-44.xml?part=61",
+      "sha256": "0999c677fffa8e3e61cfa411fc81c55c0f731de2dad68a50897b012553f00fa2"
+    },
+    "ecfr/2021-08-31.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2021-08-31/title-44.xml?part=61",
+      "sha256": "03c66ba5931071c5533385bb70cc7dfe11faa0afa4a3fbb4a9c84c6e1e0a24ab"
+    },
+    "ecfr/2021-10-01.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2021-10-01/title-44.xml?part=61",
+      "sha256": "6964244fb85815c67baf7a4db652025ea1c846ac13291c7b043a86786bbb27ac"
+    },
+    "ecfr/2021-11-09.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2021-11-09/title-44.xml?part=61",
+      "sha256": "f7bd01c30d237122ef5c5fa26879d496499829dc9c6174405e8fb0d958751989"
+    },
+    "ecfr/2021-11-12.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2021-11-12/title-44.xml?part=61",
+      "sha256": "d49b37bbaf1db533e6673a118b1ab5a4d5264cc41e78ee958c89ac8a04238334"
+    },
+    "ecfr/2024-11-01.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2024-11-01/title-44.xml?part=61",
+      "sha256": "520045e210ac0e9870d467882b38a677d5837805a03e1b8ec321f3e056273288"
+    },
+    "ecfr/2024-12-31.xml": {
+      "url": "https://www.ecfr.gov/api/versioner/v1/full/2024-12-31/title-44.xml?part=61",
+      "sha256": "f630ae519b5bbd08fb8ad9411e76804c5335876c96c7d6ce55e0b97c809841d0"
+    },
+    "govinfo/2001.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2001/title-44/CFR-2001-title44-vol1.xml",
+      "sha256": "30cd267f6a084d039344048df89f9f2243ef69a194defb52eb2db1138548b94c"
+    },
+    "govinfo/2002.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2002/title-44/CFR-2002-title44-vol1.xml",
+      "sha256": "9312ee92a21975fa1e4f3e26fd297cea563daa0b67bee625aca5c989f8a752b2"
+    },
+    "govinfo/2003.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2003/title-44/CFR-2003-title44-vol1.xml",
+      "sha256": "20385d504e7da008a8320572e6d783d885af1bac492615e83e783ce7594576d0"
+    },
+    "govinfo/2004.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2004/title-44/CFR-2004-title44-vol1.xml",
+      "sha256": "8e48fd159dc7c364ce98fcfd4a30e14972392a4d4c3d494783099b1909d828fb"
+    },
+    "govinfo/2005.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2005/title-44/CFR-2005-title44-vol1.xml",
+      "sha256": "b664875d0d336cc6dbe5eac909967b7e8fff32e365509076c428bf805817f0dc"
+    },
+    "govinfo/2006.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2006/title-44/CFR-2006-title44-vol1.xml",
+      "sha256": "fc660c299339038df3f6468d4dbd03a9f90a8cdb30923eb70b8be7330152b606"
+    },
+    "govinfo/2007.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2007/title-44/CFR-2007-title44-vol1.xml",
+      "sha256": "670f9f8831acbfad6e731600f2ecff61b5597e56bc6d212c75fcb4d11215bb76"
+    },
+    "govinfo/2008.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2008/title-44/CFR-2008-title44-vol1.xml",
+      "sha256": "4cc8af61e709df92e8ab289b44783cf37c1c7647ead85a212ba43502af0f1082"
+    },
+    "govinfo/2009.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2009/title-44/CFR-2009-title44-vol1.xml",
+      "sha256": "3010adca4b79f8752b9d36c38dad3993ceb12c1a781a8320aad77de0613c2e6f"
+    },
+    "govinfo/2010.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2010/title-44/CFR-2010-title44-vol1.xml",
+      "sha256": "3010adca4b79f8752b9d36c38dad3993ceb12c1a781a8320aad77de0613c2e6f"
+    },
+    "govinfo/2011.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2011/title-44/CFR-2011-title44-vol1.xml",
+      "sha256": "2dd1f13806e9112dde3f8cecb6991316897540b365a7728a0c6d4ebb56d2bc09"
+    },
+    "govinfo/2012.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2012/title-44/CFR-2012-title44-vol1.xml",
+      "sha256": "2dd1f13806e9112dde3f8cecb6991316897540b365a7728a0c6d4ebb56d2bc09"
+    },
+    "govinfo/2013.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2013/title-44/CFR-2013-title44-vol1.xml",
+      "sha256": "b42aea6313eb2ab0d4fe36591ec7bd679ab26a53afaeb73a54ab23e6ad7b4291"
+    },
+    "govinfo/2014.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2014/title-44/CFR-2014-title44-vol1.xml",
+      "sha256": "041319ad2df5ef832298ebe1966c2093297716bf589122a62f0c96021fa427cd"
+    },
+    "govinfo/2015.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2015/title-44/CFR-2015-title44-vol1.xml",
+      "sha256": "1faf4a879b30758149fd01e0049d35e98ca6f15849c56ff07f4bf24dfca24c08"
+    },
+    "govinfo/2016.xml": {
+      "url": "https://www.govinfo.gov/bulkdata/CFR/2016/title-44/CFR-2016-title44-vol1.xml",
+      "sha256": "6f390fc53b8e1bc64824d710d924f33a868751fb7a8be21637a8e95bd9604fd2"
+    }
+  }
+}
