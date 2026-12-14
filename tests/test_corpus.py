@@ -62,3 +62,20 @@ def test_citation_check(editions) -> None:  # type: ignore[no-untyped-def]
     assert [r.valid for r in res] == [True, False]
     assert hallucinated_rate([res]) == 0.5
     assert not check(editions, D, date(1990, 1, 1), ["I"])[0].valid
+
+
+def test_citation_subpoint_resolves_to_leaf_ancestor(editions) -> None:  # type: ignore[no-untyped-def]
+    res = check(editions, D, date(2010, 1, 1), ["III.A.1", "III.A.2.b", "III.C.1", "XII.Z"])
+    assert [r.valid for r in res] == [True, True, False, False]
+    assert res[0].resolved == "III.A" and res[0].subpoint and "sub-point" in res[0].reason
+    exact = check(editions, D, date(2010, 1, 1), ["III.A"])[0]
+    assert exact.valid and not exact.subpoint
+
+
+def test_citation_missing_sibling_is_not_a_subpoint() -> None:
+    from corpus.citations import ancestor
+
+    known = {"III", "III.A", "III.B", "IV"}
+    assert ancestor("III.C", known) is None  # III has sections, so III.C would exist
+    assert ancestor("IV.A", known) == "IV"  # IV is one clause; IV.A is a point in it
+    assert ancestor(" III.A. ", known) == "III.A"

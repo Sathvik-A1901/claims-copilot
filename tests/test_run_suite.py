@@ -1,7 +1,16 @@
 from pathlib import Path
 
+import pytest
+
+import evals.metrics.coverage as coverage_metrics
 from evals.golden_build import build
 from evals.run_suite import main
+
+
+@pytest.fixture(autouse=True)
+def no_recordings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The suite must be green on a fresh checkout, whatever LLM runs are committed."""
+    monkeypatch.setattr(coverage_metrics, "RECORDINGS", tmp_path / "recordings")
 
 
 def test_suite_green_without_golden(tmp_path: Path) -> None:

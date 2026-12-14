@@ -1,0 +1,106 @@
+{
+  "measured_at": "2026-12-14T03:21:00.778940+00:00",
+  "golden": "/home/user/cc-v2/evals/golden/golden_v2.parquet",
+  "results": [
+    {
+      "name": "golden_integrity",
+      "status": "pass",
+      "value": 280.0,
+      "threshold": null,
+      "detail": {
+        "missing_columns": [],
+        "duplicate_ids": 0
+      }
+    },
+    {
+      "name": "coverage_clause_recall_at_5",
+      "status": "report",
+      "value": 0.993920972644377,
+      "threshold": ">= 0.95 once 50 labels verified",
+      "detail": {
+        "labels": 987,
+        "verified": 0,
+        "misses_by_issue": {
+          "no_payment": 6
+        }
+      }
+    },
+    {
+      "name": "hallucinated_citation_rate",
+      "status": "pass",
+      "value": 0.0,
+      "threshold": "== 0",
+      "detail": {
+        "recording": "coverage_llama3.2_20261214.jsonl",
+        "citations": 1223,
+        "invalid": 0,
+        "subpoint_citations": 314,
+        "subpoint_rate": 0.2567,
+        "claims_not_in_golden": 0
+      }
+    },
+    {
+      "name": "extraction_field_f1",
+      "status": "not_live",
+      "value": null,
+      "threshold": ">= 0.90",
+      "detail": {
+        "live_in_week": 3
+      }
+    },
+    {
+      "name": "adjudication_agreement",
+      "status": "not_live",
+      "value": null,
+      "threshold": "no drop > 2pt vs main",
+      "detail": {
+        "live_in_week": 4
+      }
+    },
+    {
+      "name": "rules_engine_amount_within_10pct",
+      "status": "not_live",
+      "value": null,
+      "threshold": "report",
+      "detail": {
+        "live_in_week": 4
+      }
+    },
+    {
+      "name": "escalation_precision_recall",
+      "status": "not_live",
+      "value": null,
+      "threshold": "report",
+      "detail": {
+        "live_in_week": 5
+      }
+    },
+    {
+      "name": "straight_through_rate",
+      "status": "not_live",
+      "value": null,
+      "threshold": "report",
+      "detail": {
+        "live_in_week": 5
+      }
+    },
+    {
+      "name": "p95_latency_s",
+      "status": "not_live",
+      "value": null,
+      "threshold": "report",
+      "detail": {
+        "live_in_week": 6
+      }
+    },
+    {
+      "name": "cost_per_claim_usd",
+      "status": "not_live",
+      "value": null,
+      "threshold": "no rise > 20% vs main",
+      "detail": {
+        "live_in_week": 6
+      }
+    }
+  ]
+}

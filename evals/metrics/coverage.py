@@ -9,10 +9,11 @@ from pathlib import Path
 import pyarrow as pa
 
 from agents.coverage import CoverageAgent
+from corpus.citations import check
 from corpus.editions import Edition, build_editions, edition_on
 from corpus.topics import resolve
 from evals.clause_labels import MIN_VERIFIED, golden_facts, read
-from evals.metrics.registry import MetricResult
+from evals.metrics.types import MetricResult
 
 RECORDINGS = Path(__file__).parents[1] / "recordings"
 
@@ -75,8 +76,14 @@ def clause_recall_at_5(golden: pa.Table) -> MetricResult:
     )
 
 
-def hallucinated_citation_rate(golden: pa.Table) -> MetricResult:
-    files = sorted(RECORDINGS.glob("coverage_*.jsonl"))
+def hallucinated_citation_rate(golden: pa.Table, recordings: Path | None = None) -> MetricResult:
+    """Share of recorded citations with no matching clause in the governing edition.
+
+    Citations are re-checked against the corpus here, not taken from the recording, so
+    the score follows the current citation rule. Sub-point citations (VII.J.1) count as
+    valid and are reported separately.
+    """
+    files = sorted((recordings or RECORDINGS).glob("coverage_*.jsonl"))
     if not files:
         return MetricResult(
             "hallucinated_citation_rate",
@@ -85,16 +92,31 @@ def hallucinated_citation_rate(golden: pa.Table) -> MetricResult:
             detail={"reason": "no recorded coverage runs"},
         )
     latest = files[-1]
-    cited = invalid = 0
+    editions = list(_editions())
+    facts = {f.claim_id: f for f in golden_facts()}
+    cited = invalid = sub = skipped = 0
     for line in latest.read_text().splitlines():
         r = json.loads(line)
-        cited += len(r["selected"]) + len(r["invalid_citations"])
-        invalid += len(r["invalid_citations"])
+        f = facts.get(str(r["claim_id"]))
+        if f is None:
+            skipped += 1
+            continue
+        for c in check(editions, f.form, f.date_of_loss, r["selected"] + r["invalid_citations"]):
+            cited += 1
+            invalid += not c.valid
+            sub += c.subpoint
     rate = invalid / cited if cited else 0.0
     return MetricResult(
         "hallucinated_citation_rate",
         "pass" if rate == 0 else "fail",
         rate,
         "== 0",
-        {"recording": latest.name, "citations": cited, "invalid": invalid},
+        {
+            "recording": latest.name,
+            "citations": cited,
+            "invalid": invalid,
+            "subpoint_citations": sub,
+            "subpoint_rate": round(sub / cited, 4) if cited else 0.0,
+            "claims_not_in_golden": skipped,
+        },
     )
