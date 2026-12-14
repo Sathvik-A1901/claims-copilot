@@ -6,6 +6,19 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      # Checkpointer + ledger for the restart test (tests/test_graph.py)
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: claims
+          POSTGRES_PASSWORD: claims
+          POSTGRES_DB: claims
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U claims" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://claims:claims@localhost:5432/claims
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-14T04:53:28.213303+00:00",
+  "measured_at": "2026-12-14T05:24:05.732583+00:00",
   "golden": "/home/user/claims-copilot/evals/golden/golden_v2.parquet",
   "results": [
     {
@@ -77,6 +77,15 @@
       }
     },
     {
+      "name": "adjudication_agreement_with_notes",
+      "status": "not_live",
+      "value": null,
+      "threshold": "report",
+      "detail": {
+        "reason": "no recorded LLM run"
+      }
+    },
+    {
       "name": "rules_engine_amount_within_10pct",
       "status": "report",
       "value": 0.9020979020979021,
@@ -89,20 +98,30 @@
     },
     {
       "name": "escalation_precision_recall",
-      "status": "not_live",
-      "value": null,
-      "threshold": "report",
+      "status": "report",
+      "value": 0.4533333333333333,
+      "threshold": "report (value = recall)",
       "detail": {
-        "live_in_week": 5
+        "precision": 0.5312,
+        "recall": 0.4533,
+        "paused": 64,
+        "needed_person": 75,
+        "missed": 41
       }
     },
     {
       "name": "straight_through_rate",
-      "status": "not_live",
-      "value": null,
+      "status": "report",
+      "value": 0.7714285714285715,
       "threshold": "report",
       "detail": {
-        "live_in_week": 5
+        "claims": 280,
+        "straight_through": 216,
+        "review_reasons": {
+          "payment above the $100,000 auto-pay limit": 49,
+          "possible prompt injection in a document": 19,
+          "adjudication referred": 1
+        }
       }
     },
     {

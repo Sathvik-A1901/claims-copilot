@@ -14,8 +14,16 @@ services:
   redis:
     image: redis:7-alpine
     ports: ["6379:6379"]
-  # The app service is added in week 5, once the graph exists.
-  # Ollama runs on the host; containers reach it at http://host.docker.internal:11434
+  app:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://claims:claims@postgres:5432/claims
+      OLLAMA_BASE_URL: http://host.docker.internal:11434  # Ollama runs on the host
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["8000:8000"]
+    restart: unless-stopped
 
 volumes:
   pgdata:

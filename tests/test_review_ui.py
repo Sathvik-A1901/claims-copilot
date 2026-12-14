@@ -1,0 +1,73 @@
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from langgraph.checkpoint.memory import InMemorySaver
+
+from corpus.editions import RAW, build_editions
+from graph.build import Deps, make_graph, thread_config
+from graph.overrides import JsonlOverrides
+from review_ui.app import create_app
+from tests.test_graph import write_claim
+
+pytestmark = pytest.mark.skipif(not (RAW / "ecfr").exists(), reason="corpus not fetched")
+
+
+@pytest.fixture
+def setup(tmp_path: Path):  # type: ignore[no-untyped-def]
+    sink = JsonlOverrides(tmp_path / "o.jsonl")
+    graph = make_graph(Deps(build_editions(), overrides=sink), InMemorySaver())
+    (tmp_path / "p").mkdir()
+    (tmp_path / "a").mkdir()
+    graph.invoke(
+        {"claim_id": "paused-1", "documents": write_claim(tmp_path / "p", claimed=40_000)},
+        thread_config("paused-1"),
+    )
+    graph.invoke(
+        {"claim_id": "auto-1", "documents": write_claim(tmp_path / "a")}, thread_config("auto-1")
+    )
+
+    @contextmanager
+    def factory():  # type: ignore[no-untyped-def]
+        yield graph
+
+    return TestClient(create_app(factory)), sink
+
+
+def test_queue_lists_only_paused_claims(setup) -> None:  # type: ignore[no-untyped-def]
+    client, _ = setup
+    page = client.get("/").text
+    assert "paused-1" in page and "auto-1" not in page
+    assert "claimed exceeds adjusted damage" in page
+
+
+def test_claim_page_shows_reasons_notes_and_form(setup) -> None:  # type: ignore[no-untyped-def]
+    client, _ = setup
+    page = client.get("/claims/paused-1").text
+    assert (
+        "high-water line" in page
+        and "III.A" in page
+        and 'hx-post="/claims/paused-1/decide"' in page
+    )
+    assert client.get("/claims/nope").status_code == 404
+
+
+def test_decide_resumes_the_claim_and_records_override(setup) -> None:  # type: ignore[no-untyped-def]
+    client, sink = setup
+    r = client.post("/claims/paused-1/decide", data={"decision": "DENY", "reviewer": "kim"})
+    assert r.status_code == 200 and "Recorded: <strong>DENY</strong>" in r.text
+    assert "saved as an eval case" in r.text
+    assert sink.read()[0]["review"]["decision"] == "DENY"
+    assert "paused-1" not in client.get("/").text
+    again = client.post("/claims/paused-1/decide", data={"decision": "PAY", "reviewer": "kim"})
+    assert again.status_code == 409
+
+
+def test_bad_input_is_rejected(setup) -> None:  # type: ignore[no-untyped-def]
+    client, _ = setup
+    bad = {"decision": "PAY", "reviewer": "kim", "amount": "lots"}
+    assert client.post("/claims/paused-1/decide", data=bad).status_code == 422
+    maybe = {"decision": "MAYBE", "reviewer": "kim"}
+    assert client.post("/claims/paused-1/decide", data=maybe).status_code == 422
+    assert "paused-1" in client.get("/").text  # still waiting
