@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-14T03:23:28.097143+00:00",
+  "measured_at": "2026-12-14T04:53:28.213303+00:00",
   "golden": "/home/user/claims-copilot/evals/golden/golden_v2.parquet",
   "results": [
     {
@@ -58,20 +58,33 @@
     },
     {
       "name": "adjudication_agreement",
-      "status": "not_live",
-      "value": null,
-      "threshold": "no drop > 2pt vs main",
+      "status": "pass",
+      "value": 0.7821428571428571,
+      "threshold": ">= 0.7621",
       "detail": {
-        "live_in_week": 4
+        "claims": 280,
+        "refer_rate": 0.0035714285714285713,
+        "vetoed": 1,
+        "confusion": {
+          "CLOSED->PAY": 56,
+          "PAID->PAY": 139,
+          "CLOSED->DENY": 80,
+          "PAID->DENY": 4,
+          "PAID->REFER": 1
+        },
+        "ceiling_without_narratives": 0.8,
+        "baseline": 0.7821
       }
     },
     {
       "name": "rules_engine_amount_within_10pct",
-      "status": "not_live",
-      "value": null,
+      "status": "report",
+      "value": 0.9020979020979021,
       "threshold": "report",
       "detail": {
-        "live_in_week": 4
+        "paid_claims": 143,
+        "within_10pct": 129,
+        "within_1_dollar": 100
       }
     },
     {

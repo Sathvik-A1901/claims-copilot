@@ -45,8 +45,6 @@ def _stub(name: str, threshold: str, week: int) -> MetricFn:
 
 METRICS: list[MetricFn] = [
     golden_integrity,
-    _stub("adjudication_agreement", "no drop > 2pt vs main", 4),
-    _stub("rules_engine_amount_within_10pct", "report", 4),
     _stub("escalation_precision_recall", "report", 5),
     _stub("straight_through_rate", "report", 5),
     _stub("p95_latency_s", "report", 6),
@@ -55,10 +53,20 @@ METRICS: list[MetricFn] = [
 
 
 def _coverage_metrics() -> list[MetricFn]:
+    from evals.metrics.adjudication import (
+        adjudication_agreement,
+        rules_engine_amount_within_10pct,
+    )
     from evals.metrics.coverage import clause_recall_at_5, hallucinated_citation_rate
     from evals.metrics.extraction import extraction_field_f1
 
-    return [clause_recall_at_5, hallucinated_citation_rate, extraction_field_f1]
+    return [
+        clause_recall_at_5,
+        hallucinated_citation_rate,
+        extraction_field_f1,
+        adjudication_agreement,
+        rules_engine_amount_within_10pct,
+    ]
 
 
 METRICS[1:1] = _coverage_metrics()

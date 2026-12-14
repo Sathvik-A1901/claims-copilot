@@ -1,0 +1,8 @@
+{
+  "adjudication_agreement": {
+    "value": 0.7821,
+    "golden_key": "8fe8d184cfaafcaa",
+    "golden": "golden_v2.parquet",
+    "measured": "2026-12-14, engine-only proposals (no LLM)"
+  }
+}
