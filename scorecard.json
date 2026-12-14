@@ -1,6 +1,6 @@
 {
-  "measured_at": "2026-12-14T03:21:00.778940+00:00",
-  "golden": "/home/user/cc-v2/evals/golden/golden_v2.parquet",
+  "measured_at": "2026-12-14T03:23:28.097143+00:00",
+  "golden": "/home/user/claims-copilot/evals/golden/golden_v2.parquet",
   "results": [
     {
       "name": "golden_integrity",
@@ -41,11 +41,19 @@
     },
     {
       "name": "extraction_field_f1",
-      "status": "not_live",
-      "value": null,
-      "threshold": ">= 0.90",
+      "status": "pass",
+      "value": 1.0,
+      "threshold": ">= 0.90 (clean); scanned reported",
       "detail": {
-        "live_in_week": 3
+        "documents": 840,
+        "clean": {
+          "f1": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "fields": 6693
+        },
+        "injection_recall": 1.0,
+        "injection_false_flags": 0
       }
     },
     {
