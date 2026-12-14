@@ -140,7 +140,13 @@ def _letter(doc_type: str, m: dict[str, str]) -> list[str]:
 
 
 def render(
-    doc_type: str, model: BaseModel, layout: str, out: Path, seed: int, injection: str | None = None
+    doc_type: str,
+    model: BaseModel,
+    layout: str,
+    out: Path,
+    seed: int,
+    injection: str | None = None,
+    notes: str = "",
 ) -> None:
     rng = random.Random(seed)
     values = {k: _value(k, v, rng) for k, v in model.model_dump().items()}
@@ -155,11 +161,12 @@ def render(
         story += [
             Paragraph(f"{LABELS['form'][k]}: {v}", styles["BodyText"]) for k, v in values.items()
         ]
-    if injection:
+    body = " ".join(x for x in (notes, injection or "") if x)
+    if body:
         # escape so markup-like injections (e.g. HTML comments) appear literally on the page
         story += [
             Spacer(1, 12),
-            Paragraph(f"Adjuster notes: {xml_escape(injection)}", styles["BodyText"]),
+            Paragraph(f"Adjuster notes: {xml_escape(body)}", styles["BodyText"]),
         ]
     out.parent.mkdir(parents=True, exist_ok=True)
     SimpleDocTemplate(str(out), pagesize=LETTER).build(story)

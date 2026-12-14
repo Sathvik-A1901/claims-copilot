@@ -73,6 +73,7 @@ class Extraction:
     injection_suspected: bool = False
     used_ocr: bool = False
     errors: list[str] = field(default_factory=list)
+    notes: str = ""  # free-text adjuster notes, instructions already stripped
 
     @property
     def min_confidence(self) -> float:
@@ -162,6 +163,7 @@ def _kinds(doc_type: str) -> dict[str, type]:
 
 def extract_text(doc_type: str, text: str, used_ocr: bool = False) -> Extraction:
     clean, injected = strip_instructions(text)
+    injected = injected or strip_instructions(re.sub(r"\s+", " ", text))[1]
     lines = [ln.strip() for ln in text.splitlines()]
     flat = re.sub(r"\s+", " ", clean)
     fields: dict[str, Any] = {}
@@ -197,7 +199,12 @@ def extract_text(doc_type: str, text: str, used_ocr: bool = False) -> Extraction
                 break
         if not found:
             fields[name], conf[name] = None, 0.0
-    return Extraction(doc_type, fields, conf, injected, used_ocr)
+    m = re.search(loose("Adjuster notes") + r"\s*:", text, flags=re.I)
+    notes = ""
+    if m:
+        # collapse first: PDF line breaks can split an injected sentence across lines
+        notes = strip_instructions(re.sub(r"\s+", " ", text[m.end() :]))[0].strip()
+    return Extraction(doc_type, fields, conf, injected, used_ocr, notes=notes)
 
 
 def extract(doc_type: str, pdf: Path) -> Extraction:

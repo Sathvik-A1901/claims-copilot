@@ -119,3 +119,61 @@ def adjudication_agreement(golden: pa.Table) -> MetricResult:
         f">= {base - MAX_DROP:.4f}",
         detail,
     )
+
+
+RECORDINGS = Path(__file__).parents[1] / "recordings"
+EXPECTED = {
+    "covered": {Decision.PAY},
+    "below_deductible": {Decision.DENY},
+    "excluded": {Decision.DENY},
+    "unclear": {Decision.DENY, Decision.REFER},
+}
+
+
+def adjudication_with_notes(golden: pa.Table, recordings: Path | None = None) -> MetricResult:
+    """Scores the newest recorded LLM run (adjudication_*.jsonl) after the engine's veto.
+
+    The value is correct handling: a paid claim got PAY, an unpaid claim got DENY or
+    REFER (it was not paid without a person). A model DENY on a payable loss becomes
+    REFER by design, since a denial the numbers don't explain needs a person, so strict
+    agreement (REFER counts as wrong) is reported beside it, with wrong pays and wrong
+    denials counted separately.
+    """
+    name = "adjudication_agreement_with_notes"
+    files = sorted((recordings or RECORDINGS).glob("adjudication_*.jsonl"))
+    if not files:
+        return MetricResult(
+            name, "not_live", threshold="report", detail={"reason": "no recorded LLM run"}
+        )
+    recs = [json.loads(x) for x in files[-1].read_text().splitlines() if x.strip()]
+    outcome = {str(r["id"]): r.get("outcome") for r in golden.to_pylist()}
+    recs = [r for r in recs if r["claim_id"] in outcome]
+    agree = handled = wrong_pay = wrong_deny = proposal_ok = 0
+    by_label: dict[str, dict[str, int]] = {}
+    for r in recs:
+        d, p = Decision(r["decision"]), Decision(r["proposed"])
+        paid = outcome[r["claim_id"]] == "PAID"
+        agree += d is not Decision.REFER and (d is Decision.PAY) == paid
+        handled += (d is Decision.PAY) == paid
+        wrong_pay += d is Decision.PAY and not paid
+        wrong_deny += d is Decision.DENY and paid
+        proposal_ok += p in EXPECTED.get(r["notes_label"], set())
+        b = by_label.setdefault(r["notes_label"], {})
+        b[d.value] = b.get(d.value, 0) + 1
+    n = len(recs) or 1
+    return MetricResult(
+        name,
+        "report",
+        handled / n,
+        "report",
+        {
+            "recording": files[-1].name,
+            "claims": len(recs),
+            "strict_agreement": agree / n,
+            "wrong_pay": wrong_pay,
+            "wrong_deny": wrong_deny,
+            "model_proposal_matches_notes": proposal_ok / n,
+            "decisions_by_label": by_label,
+            "refer_rate": sum(r["decision"] == "REFER" for r in recs) / n,
+        },
+    )
