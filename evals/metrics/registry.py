@@ -55,6 +55,7 @@ METRICS: list[MetricFn] = [
 def _coverage_metrics() -> list[MetricFn]:
     from evals.metrics.adjudication import (
         adjudication_agreement,
+        adjudication_with_notes,
         rules_engine_amount_within_10pct,
     )
     from evals.metrics.coverage import clause_recall_at_5, hallucinated_citation_rate
@@ -65,6 +66,7 @@ def _coverage_metrics() -> list[MetricFn]:
         hallucinated_citation_rate,
         extraction_field_f1,
         adjudication_agreement,
+        adjudication_with_notes,
         rules_engine_amount_within_10pct,
     ]
 

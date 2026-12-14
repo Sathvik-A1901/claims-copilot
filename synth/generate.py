@@ -18,6 +18,7 @@ import pyarrow.parquet as pq
 
 from evals.paths import current_golden
 from synth.build import documents
+from synth.narratives import notes as adjuster_notes
 from synth.render import INJECTIONS, LAYOUTS, render
 
 INJECTION_RATE = 0.08
@@ -40,14 +41,17 @@ def generate(golden: Path, out: Path, limit: int = 0) -> list[dict[str, object]]
                 if doc_type == "adjuster_report" and rng.random() < INJECTION_RATE
                 else None
             )
+            text, label = adjuster_notes(row, rng) if doc_type == "adjuster_report" else ("", "")
             pdf = out / cid / f"{doc_type}.pdf"
-            render(doc_type, model, layout, pdf, seed + i, inj)
+            render(doc_type, model, layout, pdf, seed + i, inj, text)
             manifest.append(
                 {
                     "claim_id": cid,
                     "doc_type": doc_type,
                     "layout": layout,
                     "injection": inj is not None,
+                    "notes": text,
+                    "notes_label": label,
                     "pdf": str(pdf.relative_to(out)),
                     "truth": json.loads(model.model_dump_json()),
                 }
