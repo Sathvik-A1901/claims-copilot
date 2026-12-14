@@ -83,7 +83,8 @@ def test_agent_drops_citations_not_in_the_edition() -> None:
     f = ClaimFacts("c", D, date(2012, 6, 1), building_damage=10_000)
     llm = FakeLLM('{"clauses": ["III.A", "VI", "XII.Z"], "rationale": "III.A and VI apply"}')
     r = CoverageAgent(build_editions(), llm).run(f)
-    assert r.selected == ["III.A", "VI"]
+    assert r.selected_by_issue["building"] == ["III.A", "VI"]  # flat reply: first issue
+    assert r.selected[:2] == ["III.A", "VI"]
     assert r.invalid_citations == ["XII.Z"]
     assert r.edition_id == "2011-10-01"
 
@@ -93,3 +94,69 @@ def test_agent_survives_non_json_reply() -> None:
     f = ClaimFacts("c", D, date(2012, 6, 1), building_damage=10_000)
     r = CoverageAgent(build_editions(), FakeLLM("not json")).run(f)
     assert r.selected == [] and r.invalid_citations == []
+
+
+@real
+def test_agent_takes_choices_per_issue_and_falls_back_to_top_hit() -> None:
+    f = ClaimFacts("c", D, date(2012, 6, 1), building_damage=10_000)
+    agent = CoverageAgent(build_editions())
+    top = {i: hits[0].clause.path for i, hits in agent.retrieve(f).retrieved.items()}
+    reply = '{"issues": {"building": ["III.A.1"], "deductible": ["XII.Z"]}, "rationale": "x"}'
+    r = CoverageAgent(build_editions(), FakeLLM(reply)).run(f)
+    assert r.selected_by_issue["building"] == ["III.A.1"]
+    assert r.invalid_citations == ["XII.Z"]
+    assert r.selected_by_issue["deductible"] == [top["deductible"]]
+    assert r.selected_by_issue["settlement"] == [top["settlement"]]
+    assert r.fallback_issues == ["deductible", "settlement"]
+
+
+def test_prompt_states_outcome() -> None:
+    from agents.coverage import SYSTEM, _outcome
+
+    assert "never call a paid claim denied" in SYSTEM
+    paid = ClaimFacts("c", D, date(2012, 6, 1), building_damage=1)
+    assert _outcome(paid) == "PAID"
+    assert _outcome(ClaimFacts("c", D, date(2012, 6, 1), closed_without_payment=True)) == (
+        "CLOSED WITHOUT PAYMENT"
+    )
+
+
+@real
+def test_citation_metric_rescores_recording(tmp_path: Path) -> None:
+    import json
+
+    import pyarrow as pa
+
+    from evals.clause_labels import golden_facts
+    from evals.metrics.coverage import hallucinated_citation_rate
+
+    f = golden_facts()[0]
+    rec = tmp_path / "coverage_fake_20260101.jsonl"
+    row = {"claim_id": f.claim_id, "selected": [], "invalid_citations": ["III.A.1", "ZZ.Q"]}
+    rec.write_text(json.dumps(row) + "\n")
+    m = hallucinated_citation_rate(pa.table({}), tmp_path)
+    assert m.status == "fail" and m.value == 0.5
+    assert m.detail["subpoint_citations"] == 1
+
+
+def test_recorder_resumes_and_retries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    from evals import record_coverage as rc
+
+    out = tmp_path / "r.jsonl"
+    out.write_text('{"claim_id": "a"}\n{"claim_id": "b"}\n')
+    assert rc.done_ids(out) == {"a", "b"}
+    calls = []
+
+    class Flaky:
+        def run(self, fact: ClaimFacts) -> str:
+            calls.append(fact)
+            if len(calls) < 3:
+                raise httpx.ReadTimeout("slow")
+            return "ok"
+
+    monkeypatch.setattr(rc.time, "sleep", lambda s: None)
+    fact = ClaimFacts("c", D, date(2012, 6, 1))
+    assert rc.run_with_retry(Flaky(), fact) == "ok"  # type: ignore[arg-type]
+    assert len(calls) == 3

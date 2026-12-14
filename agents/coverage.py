@@ -109,6 +109,8 @@ class CoverageResult:
     rationale: str = ""
     invalid_citations: list[str] = field(default_factory=list)
     model: str | None = None
+    selected_by_issue: dict[str, list[str]] = field(default_factory=dict)
+    fallback_issues: list[str] = field(default_factory=list)  # filled from top retrieval
 
     def candidate_paths(self) -> list[str]:
         seen: list[str] = []
@@ -120,12 +122,20 @@ class CoverageResult:
 
 
 SYSTEM = (
-    "You are a flood insurance coverage analyst. You are given facts about a claim and "
-    "candidate clauses from the Standard Flood Insurance Policy that was in force on the "
-    "date of loss. Choose the clauses that govern this claim. Cite only clause paths from "
-    "the candidate list. Do not compute amounts. Reply with JSON: "
-    '{"clauses": ["III.A", ...], "rationale": "one short paragraph citing paths"}'
+    "You are a flood insurance coverage analyst. You are given facts about a claim, "
+    "including whether it was PAID or CLOSED WITHOUT PAYMENT, and for each issue the "
+    "claim raises, candidate clauses from the Standard Flood Insurance Policy in force on "
+    "the date of loss. For every issue, choose the one or two candidate clauses that "
+    "govern it. Cite only clause paths exactly as listed under that issue; never add "
+    "sub-points such as .1 or .a. State the outcome as given: never call a paid claim "
+    "denied. Do not compute amounts. Reply with JSON: "
+    '{"issues": {"<issue>": ["<path>", ...], ...}, '
+    '"rationale": "one short paragraph citing paths"}'
 )
+
+
+def _outcome(f: ClaimFacts) -> str:
+    return "CLOSED WITHOUT PAYMENT" if f.closed_without_payment else "PAID"
 
 
 class CoverageAgent:
@@ -150,32 +160,55 @@ class CoverageAgent:
             result.selected = result.candidate_paths()
             return result
         candidates = {
-            h.clause.path: f"{h.clause.title}: {h.clause.text[:600]}"
-            for hits in result.retrieved.values()
-            for h in hits
+            issue: {h.clause.path: f"{h.clause.title}: {h.clause.text[:400]}" for h in hits}
+            for issue, hits in result.retrieved.items()
         }
         user = json.dumps(
             {
                 "claim": {
+                    "outcome": _outcome(f),
                     "policy_form": f.form.value,
                     "date_of_loss": f.date_of_loss.isoformat(),
                     "building_damage": f.building_damage,
                     "contents_damage": f.contents_damage,
-                    "closed_without_payment": f.closed_without_payment,
+                    "icc_paid": f.icc_paid,
                     "non_payment_reason": f.non_payment_issue,
                 },
-                "candidate_clauses": candidates,
+                "issues": candidates,
             }
         )
         resp = self.llm.chat(SYSTEM, user, json_mode=True)
         result.model = resp.model
         try:
             data = json.loads(resp.text)
-            cited = [str(p) for p in data.get("clauses", [])]
+            by_issue = _parse_choices(data, list(result.retrieved))
             result.rationale = str(data.get("rationale", ""))
-        except (json.JSONDecodeError, AttributeError):
-            cited = []
-        checks = check(self.editions, f.form, f.date_of_loss, cited)
-        result.selected = [c.path for c in checks if c.valid]
-        result.invalid_citations = [c.path for c in checks if not c.valid]
+        except (json.JSONDecodeError, AttributeError, TypeError):
+            return result
+        for issue, cited in by_issue.items():
+            checks = check(self.editions, f.form, f.date_of_loss, cited)
+            valid = [c.path for c in checks if c.valid]
+            result.invalid_citations += [c.path for c in checks if not c.valid]
+            if not valid and result.retrieved.get(issue):
+                valid = [result.retrieved[issue][0].clause.path]
+                result.fallback_issues.append(issue)
+            result.selected_by_issue[issue] = valid
+            result.selected += [p for p in valid if p not in result.selected]
         return result
+
+
+def _parse_choices(data: dict[str, object], issue_names: list[str]) -> dict[str, list[str]]:
+    """Per-issue choices; a flat {"clauses": [...]} reply is accepted and attributed to
+    the issue whose candidates contain each path, else to the first issue."""
+    out: dict[str, list[str]] = {i: [] for i in issue_names}
+    raw = data.get("issues")
+    if isinstance(raw, dict):
+        for issue, paths in raw.items():
+            if issue in out and isinstance(paths, list):
+                out[issue] += [str(p) for p in paths]
+        return out
+    flat = data.get("clauses")
+    if isinstance(flat, list) and issue_names:
+        out[issue_names[0]] += [str(p) for p in flat]
+        return out
+    raise TypeError("no clause choices in reply")

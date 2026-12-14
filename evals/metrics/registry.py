@@ -6,25 +6,11 @@ does not exist yet; the suite reports it but does not gate on it.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, field
-from typing import Literal
-
 import pyarrow as pa
 
-Status = Literal["pass", "fail", "not_live", "report"]
+from evals.metrics.types import MetricFn, MetricResult, Status
 
-
-@dataclass(frozen=True)
-class MetricResult:
-    name: str
-    status: Status
-    value: float | None = None
-    threshold: str | None = None
-    detail: dict[str, object] = field(default_factory=dict)
-
-
-MetricFn = Callable[[pa.Table], MetricResult]
+__all__ = ["MetricFn", "MetricResult", "Status"]
 
 REQUIRED_GOLDEN_COLUMNS = (
     "id",
