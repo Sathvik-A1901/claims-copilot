@@ -1,6 +1,6 @@
 """Run the eval suite and write a scorecard.
 
-    python -m evals.run_suite [--golden evals/golden/golden_v1.parquet]
+    python -m evals.run_suite [--golden PATH]  (default: newest evals/golden/golden_vN.parquet)
 
 Exit code 1 if any live metric fails. If the golden set has not been built yet, every
 metric is reported as not_live and the run passes (week 1: "CI runs an empty suite green").
@@ -19,8 +19,9 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from evals.metrics.registry import METRICS, MetricResult
+from evals.paths import current_golden
 
-DEFAULT_GOLDEN = Path(__file__).parent / "golden" / "golden_v1.parquet"
+DEFAULT_GOLDEN = current_golden()
 
 
 def run(golden_path: Path) -> list[MetricResult]:

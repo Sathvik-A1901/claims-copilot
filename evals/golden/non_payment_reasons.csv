@@ -1,0 +1,22 @@
+code,meaning,topics,query
+01,Claim denied that was less than deductible,DEDUCTIBLES,loss amount was less than the deductible so nothing is payable
+02,Seepage,EXCLUSIONS,water seepage through walls or floors not caused by general flooding
+03,Backup drains,EXCLUSIONS,water or sewage backed up through drains or sewers
+04,Shrubs not covered,PROPERTY_NOT_INSURED,damage to trees shrubs lawns and plants outside the building
+05,Sea wall,PROPERTY_NOT_INSURED,damage to seawalls bulkheads or retaining walls
+06,Not actual flood,DEFINITIONS,the event was not a flood as the policy defines flood
+07,Loss in progress,EXCLUSIONS,flood already in progress when the policy began
+08,Failure to pursue claim,REQUIREMENTS_IN_CASE_OF_LOSS,insured did not file proof of loss or pursue the claim
+09,Debris removal only,COVERAGE_C,only debris removal was claimed
+10,Fire,DEFINITIONS|EXCLUSIONS,damage was caused by fire not by flood
+11,Fence damage,PROPERTY_NOT_INSURED,damage to fences outside the building
+12,Hydrostatic pressure,EXCLUSIONS,pressure or weight of water not from flood
+13,Drainage clogged,EXCLUSIONS,clogged drainage caused water to collect
+14,Boat piers,PROPERTY_NOT_INSURED,damage to docks boat piers and wharves
+15,"Not insured, damage before inception of policy",EXCLUSIONS,damage happened before the policy took effect
+16,"Not insured, wind damage",DEFINITIONS|EXCLUSIONS,damage caused by wind or windstorm not flood
+17,Type of erosion not included in definition of flood or flooding,DEFINITIONS,erosion that does not meet the definition of flood
+18,Landslide,EXCLUSIONS,earth movement landslide or land subsidence
+19,Type of mudflow not included in definition of flood or flooding,DEFINITIONS,mudflow that does not meet the definition of flood
+20,No demonstrable damage,COVERAGE_A|COVERAGE_B|DEFINITIONS,no direct physical loss to insured property could be shown
+97,Other,EXCLUSIONS|PROPERTY_NOT_INSURED,loss not paid because property not insured or excluded from coverage

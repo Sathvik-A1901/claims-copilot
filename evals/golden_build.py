@@ -40,6 +40,12 @@ SELECT *,
        ELSE 'HIGH' END AS severity
 FROM base
 WHERE policy_form IS NOT NULL
+  -- An unpaid claim must carry a real non-payment decision. Codes 98 (error, delete
+  -- claim) and 99 (erroneous assignment) are clerical, not decisions, and unpaid claims
+  -- with no reason code at all have no decision to score against. (Golden v2.)
+  AND NOT (outcome = 'CLOSED_WITHOUT_PAYMENT' AND (
+        coalesce(CAST("nonPaymentReasonBuilding" AS VARCHAR), '') IN ('', '98', '99')
+    AND coalesce(CAST("nonPaymentReasonContents" AS VARCHAR), '') IN ('', '98', '99')))
 """
 
 
@@ -113,7 +119,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--size", type=int, default=280)
     ap.add_argument("--seed", type=int, default=20261210)
-    ap.add_argument("--out", type=Path, default=GOLDEN_DIR / "golden_v1.parquet")
+    ap.add_argument("--out", type=Path, default=GOLDEN_DIR / "golden_v2.parquet")
     args = ap.parse_args()
     print(json.dumps(build(Settings().claims_parquet, args.size, args.seed, args.out), indent=2))
 
