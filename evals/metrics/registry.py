@@ -45,8 +45,6 @@ def _stub(name: str, threshold: str, week: int) -> MetricFn:
 
 METRICS: list[MetricFn] = [
     golden_integrity,
-    _stub("escalation_precision_recall", "report", 5),
-    _stub("straight_through_rate", "report", 5),
     _stub("p95_latency_s", "report", 6),
     _stub("cost_per_claim_usd", "no rise > 20% vs main", 6),
 ]
@@ -60,6 +58,7 @@ def _coverage_metrics() -> list[MetricFn]:
     )
     from evals.metrics.coverage import clause_recall_at_5, hallucinated_citation_rate
     from evals.metrics.extraction import extraction_field_f1
+    from evals.metrics.graph import escalation_precision_recall, straight_through_rate
 
     return [
         clause_recall_at_5,
@@ -68,6 +67,8 @@ def _coverage_metrics() -> list[MetricFn]:
         adjudication_agreement,
         adjudication_with_notes,
         rules_engine_amount_within_10pct,
+        escalation_precision_recall,
+        straight_through_rate,
     ]
 
 

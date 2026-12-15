@@ -38,6 +38,10 @@ class ClaimInput:
     building_replacement_cost: float | None = None
     units: int = 1
     icc_claimed: float = 0.0
+    # Dollar deductibles as a declarations page states them; used instead of the codes
+    # when set (documents carry dollars, the claims data carries codes).
+    building_deductible: int | None = None
+    contents_deductible: int | None = None
 
     @classmethod
     def from_row(cls, row: dict[str, object]) -> ClaimInput:
@@ -115,6 +119,7 @@ def _coverage(
     program_max: int,
     insuring: Topic,
     prorate: float = 1.0,
+    dollars: int | None = None,
 ) -> float:
     if damage <= 0:
         return 0.0
@@ -126,7 +131,7 @@ def _coverage(
             Step(name, "coinsurance proration", Topic.COINSURANCE, amount, new, f"x {prorate:.4f}")
         )
         amount = new
-    ded = deductible(code)
+    ded = dollars if dollars is not None else deductible(code)
     if ded is None:
         s.review_reasons.append(f"{name} deductible code {code!r} unknown")
         ded = 0
@@ -164,6 +169,7 @@ def settle(c: ClaimInput) -> Settlement:
         building_max(c.form, c.units),
         Topic.COVERAGE_A,
         rcbap_proration(c),
+        c.building_deductible,
     )
     s.contents = _coverage(
         s,
@@ -173,6 +179,7 @@ def settle(c: ClaimInput) -> Settlement:
         c.contents_coverage,
         contents_max(c.form),
         Topic.COVERAGE_B,
+        dollars=c.contents_deductible,
     )
     if c.icc_claimed > 0:
         cap = icc_max(c.date_of_loss)

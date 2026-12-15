@@ -1,0 +1,4 @@
+{% if c.final %}
+<p class="done">Recorded: <strong>{{ c.final.decision }}</strong> ${{ "{:,.2f}".format(c.final.amount) }}
+  by {{ c.final.by }}{% if c.review and c.review.overrode %} (differs from the system's decision; saved as an eval case){% endif %}.</p>
+{% endif %}

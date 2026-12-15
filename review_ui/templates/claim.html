@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Claim {{ c.claim_id }}{% endblock %}
+{% block body %}
+<p><a href="/">← Review queue</a></p>
+<h1>Claim {{ c.claim_id }}</h1>
+{% set a = c.adjudication %}
+<table>
+  <tr><th>Policy form</th><td>{{ c.facts.form }}</td><th>Date of loss</th><td>{{ c.facts.date_of_loss }}</td></tr>
+  <tr><th>Building damage</th><td class="num">${{ "{:,.0f}".format(c.facts.building_damage or 0) }}</td>
+      <th>Contents damage</th><td class="num">${{ "{:,.0f}".format(c.facts.contents_damage or 0) }}</td></tr>
+  <tr><th>System decision</th><td>{{ a.decision }}{% if a.vetoed %} (engine vetoed {{ a.proposed }}){% endif %}</td>
+      <th>Engine amount</th><td class="num">${{ "{:,.2f}".format(a.engine_total or 0) }}</td></tr>
+  <tr><th>Cited clauses</th><td colspan="3">{{ a.citations | join(", ") }}</td></tr>
+</table>
+{% if c.notes %}<h2>Adjuster notes</h2><p class="notes">{{ c.notes }}</p>{% endif %}
+<div id="decision">
+{% if c.pending %}
+  <h2>Why it paused</h2>
+  <p>{% for r in c.pending.reasons %}<span class="reason">{{ r }}</span>{% endfor %}</p>
+  <h2>Decide</h2>
+  <form hx-post="/claims/{{ c.claim_id }}/decide" hx-target="#decision" hx-swap="innerHTML">
+    <label for="decision-select">Decision</label>
+    <select id="decision-select" name="decision"><option>PAY</option><option>DENY</option></select>
+    <label for="amount">Amount (blank = engine)</label>
+    <input id="amount" name="amount" inputmode="decimal" placeholder="{{ '%.2f' % (a.engine_total or 0) }}">
+    <label for="reviewer">Reviewer</label><input id="reviewer" name="reviewer" required>
+    <label for="note">Note</label><input id="note" name="note">
+    <span></span><button type="submit">Record decision</button>
+  </form>
+{% else %}
+  {% include "_result.html" %}
+{% endif %}
+</div>
+{% endblock %}

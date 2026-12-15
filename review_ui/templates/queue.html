@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Review queue</h1>
+{% if not claims %}<p>No claims are waiting for review.</p>{% else %}
+<table>
+  <tr><th>Claim</th><th>Why it paused</th><th>System</th><th class="num">Engine amount</th></tr>
+  {% for c in claims %}
+  <tr>
+    <td><a href="/claims/{{ c.claim_id }}">{{ c.claim_id }}</a></td>
+    <td>{% for r in c.reasons %}<span class="reason">{{ r }}</span>{% endfor %}</td>
+    <td>{{ c.system_decision }}</td>
+    <td class="num">${{ "{:,.2f}".format(c.engine_total) }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}
