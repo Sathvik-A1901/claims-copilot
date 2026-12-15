@@ -1,6 +1,6 @@
 {
-  "measured_at": "2026-12-14T05:24:05.732583+00:00",
-  "golden": "/home/user/claims-copilot/evals/golden/golden_v2.parquet",
+  "measured_at": "2026-12-15T18:22:45.474419+00:00",
+  "golden": "D:\\multi-agent\\claims-copilot\\evals\\golden\\golden_v2.parquet",
   "results": [
     {
       "name": "golden_integrity",
@@ -27,15 +27,15 @@
     },
     {
       "name": "hallucinated_citation_rate",
-      "status": "pass",
-      "value": 0.0,
+      "status": "fail",
+      "value": 0.003952569169960474,
       "threshold": "== 0",
       "detail": {
-        "recording": "coverage_llama3.2_20261214.jsonl",
-        "citations": 1223,
-        "invalid": 0,
-        "subpoint_citations": 314,
-        "subpoint_rate": 0.2567,
+        "recording": "coverage_llama3.2_20261214b.jsonl",
+        "citations": 1518,
+        "invalid": 6,
+        "subpoint_citations": 387,
+        "subpoint_rate": 0.2549,
         "claims_not_in_golden": 0
       }
     },
@@ -78,11 +78,36 @@
     },
     {
       "name": "adjudication_agreement_with_notes",
-      "status": "not_live",
-      "value": null,
+      "status": "report",
+      "value": 0.8392857142857143,
       "threshold": "report",
       "detail": {
-        "reason": "no recorded LLM run"
+        "recording": "adjudication_llama3.2_20261214.jsonl",
+        "claims": 280,
+        "strict_agreement": 0.7642857142857142,
+        "wrong_pay": 40,
+        "wrong_deny": 4,
+        "model_proposal_matches_notes": 0.6142857142857143,
+        "decisions_by_label": {
+          "unclear": {
+            "PAY": 36,
+            "REFER": 8
+          },
+          "excluded": {
+            "REFER": 13,
+            "PAY": 4,
+            "DENY": 32
+          },
+          "covered": {
+            "PAY": 139,
+            "DENY": 4,
+            "REFER": 1
+          },
+          "below_deductible": {
+            "DENY": 43
+          }
+        },
+        "refer_rate": 0.07857142857142857
       }
     },
     {
