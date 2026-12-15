@@ -95,7 +95,8 @@ def fmt_money(v: int, rng: random.Random) -> str:
 
 
 def fmt_date(d: date, rng: random.Random) -> str:
-    return rng.choice([d.isoformat(), d.strftime("%m/%d/%Y"), d.strftime("%B %-d, %Y")])
+    # "June 1, 2012" built by hand: strftime's %-d does not exist on Windows
+    return rng.choice([d.isoformat(), d.strftime("%m/%d/%Y"), f"{d:%B} {d.day}, {d.year}"])
 
 
 def _value(field: str, v: object, rng: random.Random) -> str:

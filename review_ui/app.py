@@ -25,8 +25,9 @@ TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 GraphFactory = Callable[[], AbstractContextManager[Any]]
 
 
-def paused_claims(graph: Any) -> list[dict[str, Any]]:
-    """Claims waiting on a reviewer.
+def claims(graph: Any) -> list[dict[str, Any]]:
+    """Every claim the graph has seen: waiting for review (with the interrupt payload)
+    or decided (with the recorded decision).
 
     Thread ids are collected before any state is read: the Postgres saver shares one
     connection, so reading state while its list() cursor is open would deadlock.
@@ -42,9 +43,21 @@ def paused_claims(graph: Any) -> list[dict[str, Any]]:
     for tid in tids:
         snap = graph.get_state({"configurable": {"thread_id": tid}})
         pending = [i.value for t in snap.tasks for i in t.interrupts]
-        if pending:
-            out.append(pending[0])
-    return sorted(out, key=lambda p: p["claim_id"])
+        v = snap.values
+        out.append(
+            {
+                "claim_id": v.get("claim_id", tid.removeprefix("claim-")),
+                "pending": pending[0] if pending else None,
+                "final": v.get("final"),
+                "form": v.get("facts", {}).get("form"),
+            }
+        )
+    return out
+
+
+def paused_claims(graph: Any) -> list[dict[str, Any]]:
+    """Claims waiting on a reviewer."""
+    return [c["pending"] for c in claims(graph) if c["pending"]]
 
 
 def detail(graph: Any, claim_id: str) -> dict[str, Any]:
@@ -71,8 +84,12 @@ def create_app(open_graph: GraphFactory) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     def queue(request: Request) -> HTMLResponse:
         with open_graph() as graph:
-            claims = paused_claims(graph)
-        return TEMPLATES.TemplateResponse(request, "queue.html", {"claims": claims})
+            everything = claims(graph)
+        waiting = [c["pending"] for c in everything if c["pending"]]
+        decided = [c for c in everything if c["final"]]
+        return TEMPLATES.TemplateResponse(
+            request, "queue.html", {"claims": waiting, "decided": decided}
+        )
 
     @app.get("/claims/{claim_id}", response_class=HTMLResponse)
     def claim(request: Request, claim_id: str) -> HTMLResponse:
