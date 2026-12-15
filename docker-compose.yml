@@ -24,6 +24,15 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["8000:8000"]
     restart: unless-stopped
+  mcp:
+    build: .
+    command: ["python", "-m", "mcp_server.server", "--http", "8001"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://claims:claims@postgres:5432/claims
+    ports: ["8001:8001"]
+    restart: unless-stopped
 
 volumes:
   pgdata:
