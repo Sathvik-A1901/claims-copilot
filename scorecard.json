@@ -1,6 +1,6 @@
 {
-  "measured_at": "2026-12-15T18:22:45.474419+00:00",
-  "golden": "D:\\multi-agent\\claims-copilot\\evals\\golden\\golden_v2.parquet",
+  "measured_at": "2026-12-15T18:25:25.409460+00:00",
+  "golden": "/home/user/claims-copilot/evals/golden/golden_v2.parquet",
   "results": [
     {
       "name": "golden_integrity",
@@ -27,15 +27,16 @@
     },
     {
       "name": "hallucinated_citation_rate",
-      "status": "fail",
-      "value": 0.003952569169960474,
+      "status": "pass",
+      "value": 0.0,
       "threshold": "== 0",
       "detail": {
         "recording": "coverage_llama3.2_20261214b.jsonl",
         "citations": 1518,
-        "invalid": 6,
+        "invalid": 0,
         "subpoint_citations": 387,
         "subpoint_rate": 0.2549,
+        "quoted_text_citations": 6,
         "claims_not_in_golden": 0
       }
     },

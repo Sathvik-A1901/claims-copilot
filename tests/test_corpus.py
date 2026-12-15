@@ -79,3 +79,13 @@ def test_citation_missing_sibling_is_not_a_subpoint() -> None:
     assert ancestor("III.C", known) is None  # III has sections, so III.C would exist
     assert ancestor("IV.A", known) == "IV"  # IV is one clause; IV.A is a point in it
     assert ancestor(" III.A. ", known) == "III.A"
+
+
+def test_quoted_clause_text_resolves_to_its_path(editions) -> None:  # type: ignore[no-untyped-def]
+    ed = editions[-1]
+    clause = next(c for c in ed.for_form(D) if c.path == "III.A")
+    shown = f"A. {clause.title}: {clause.text[:200]}"
+    (c,) = check(editions, D, ed.effective_from, [shown])
+    assert c.valid and c.quoted and c.resolved == "III.A" and not c.subpoint
+    (short,) = check(editions, D, ed.effective_from, ["We pay for direct physical loss"])
+    assert not short.valid  # too little text to identify one clause
