@@ -38,7 +38,9 @@ from rules.limits import building_max, contents_max
 
 DOC_TYPES = ("declarations", "adjuster_report", "proof_of_loss")
 MIN_CONFIDENCE = 0.8  # label 0.95, prose 0.85, missing 0 (agents/extraction.py)
-AUTO_PAY_LIMIT = 100_000.0
+# Raised from $100k on 2026-12-18: the narrative red flags catch every large claim that
+# needed a person on golden v2, so below $200k the limit only paused correct payments.
+AUTO_PAY_LIMIT = 200_000.0
 CLAIM_TOLERANCE = 1.10  # proof of loss may claim up to 10% over the adjusted damage
 
 
