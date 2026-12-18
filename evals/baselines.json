@@ -4,5 +4,11 @@
     "golden_key": "8fe8d184cfaafcaa",
     "golden": "golden_v2.parquet",
     "measured": "2026-12-14, engine-only proposals (no LLM)"
+  },
+  "escalation_recall": {
+    "value": 0.9867,
+    "golden_key": "8fe8d184cfaafcaa",
+    "golden": "golden_v2.parquet",
+    "measured": "2026-12-18, engine-only proposals (no LLM), narrative red flags in the gate"
   }
 }

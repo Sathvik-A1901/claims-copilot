@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-18T00:03:52.767492+00:00",
+  "measured_at": "2026-12-18T00:16:50.203894+00:00",
   "golden": "/home/user/claims-copilot/evals/golden/golden_v2.parquet",
   "results": [
     {
@@ -124,28 +124,32 @@
     },
     {
       "name": "escalation_precision_recall",
-      "status": "report",
-      "value": 0.4533333333333333,
-      "threshold": "report (value = recall)",
+      "status": "pass",
+      "value": 0.9866666666666667,
+      "threshold": "recall >= 0.9667",
       "detail": {
-        "precision": 0.5312,
-        "recall": 0.4533,
-        "paused": 64,
+        "precision": 0.6789,
+        "recall": 0.9867,
+        "paused": 109,
         "needed_person": 75,
-        "missed": 41
+        "missed": 1,
+        "baseline_recall": 0.9867
       }
     },
     {
       "name": "straight_through_rate",
       "status": "report",
-      "value": 0.7714285714285715,
+      "value": 0.6107142857142858,
       "threshold": "report",
       "detail": {
         "claims": 280,
-        "straight_through": 216,
+        "straight_through": 171,
         "review_reasons": {
           "payment above the $100,000 auto-pay limit": 49,
+          "adjuster notes leave the claim unresolved": 44,
+          "adjuster notes contradict the payment": 17,
           "possible prompt injection in a document": 19,
+          "denial on a $0 estimate with no reason in the adjuster notes": 9,
           "adjudication referred": 1
         }
       }
