@@ -91,6 +91,12 @@ def test_below_deductible_denies_automatically(tmp_path: Path) -> None:
         ({"claimed": 40_000}, "claimed exceeds adjusted"),
         ({"damage": 150_000}, "auto-pay limit"),
         ({"loss": date(2013, 3, 1)}, "outside the policy period"),
+        (
+            {"notes": "Sewage came up through the floor drain; the street was dry."},
+            "contradict the payment",
+        ),
+        ({"notes": "Flood confirmed, but the insured disputes the scope."}, "unresolved"),
+        ({"damage": 0, "notes": "Inspected the property."}, "$0 estimate"),
     ],
 )
 def test_gate_pauses_for_review(tmp_path: Path, kwargs: dict, reason: str) -> None:  # type: ignore[type-arg]
@@ -164,3 +170,10 @@ def test_paused_claim_survives_a_restart(tmp_path: Path) -> None:
             "SELECT count(*) FROM claim_decisions WHERE claim_id = %s", (cid,)
         ).fetchone()
     assert n is not None and n[0] == 1
+
+
+@real
+def test_zero_estimate_with_a_stated_reason_denies_automatically(tmp_path: Path) -> None:
+    g = make_graph(Deps(build_editions()), InMemorySaver())
+    out = run(g, "z", write_claim(tmp_path, damage=0, notes="Only the boat dock was damaged."))
+    assert out["review_reasons"] == [] and out["final"]["decision"] == "DENY"

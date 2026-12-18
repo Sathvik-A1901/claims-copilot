@@ -26,6 +26,7 @@ from langgraph.types import Checkpointer, interrupt
 
 from agents.adjudication import AdjudicationAgent
 from agents.extraction import extract
+from agents.red_flags import Kind, red_flags, states_a_reason
 from corpus.editions import Edition
 from graph.ledger import Entry, Ledger, MemoryLedger, idempotency_key
 from graph.overrides import OverrideSink
@@ -144,6 +145,31 @@ def claim_input(facts: dict[str, Any]) -> ClaimInput:
     )
 
 
+def narrative_reasons(state: ClaimState) -> list[str]:
+    """Review reasons from the adjuster's notes (agents/red_flags.py).
+
+    - The system would pay, but the notes name a reason the policy may not.
+    - The notes say the cause, scope or coverage is unresolved, whatever the decision:
+      an open question should not close automatically in either direction.
+    - The system would deny on a $0 estimate and the notes give no reason: a claim
+      someone reported needs a stated cause before it is closed with nothing paid.
+    """
+    a = state["adjudication"]
+    flags = red_flags(state["docs"]["adjuster_report"]["notes"])
+    why: list[str] = []
+    against = [f for f in flags if f.kind is not Kind.UNCERTAIN]
+    if a["decision"] == "PAY" and against:
+        why.append("adjuster notes contradict the payment: " + "; ".join(map(str, against)))
+    unresolved = [f for f in flags if f.kind is Kind.UNCERTAIN]
+    if unresolved:
+        why.append("adjuster notes leave the claim unresolved: " + "; ".join(map(str, unresolved)))
+    facts = state.get("facts") or {}
+    estimate = float(facts.get("building_damage", 0)) + float(facts.get("contents_damage", 0))
+    if a["decision"] == "DENY" and facts and estimate == 0 and not states_a_reason(flags):
+        why.append("denial on a $0 estimate with no reason in the adjuster notes")
+    return why
+
+
 def make_graph(deps: Deps, checkpointer: Checkpointer = None) -> Any:
     agent = AdjudicationAgent(deps.editions, deps.llm)
 
@@ -196,6 +222,7 @@ def make_graph(deps: Deps, checkpointer: Checkpointer = None) -> Any:
             why.append("engine vetoed the agent's proposal")
         if a["decision"] == "PAY" and a["amount"] > deps.auto_pay_limit:
             why.append(f"payment above the ${deps.auto_pay_limit:,.0f} auto-pay limit")
+        why += narrative_reasons(state)
         return {"review_reasons": why}
 
     def route(state: ClaimState) -> str:
