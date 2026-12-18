@@ -5,16 +5,16 @@ coverage decision, with a deterministic rules engine holding the money and a hum
 in the loop. Not production-grade for real adjudication; a demonstration of the engineering
 around an agentic workflow.
 
-## Status: week 1 (data + eval skeleton)
+## Status: week 6 (MCP server, fraud signal, deploy)
 
 | Week | Deliverable | Status |
 | --- | --- | --- |
-| 1 | Data loaded, eval skeleton running | in progress |
-| 2 | Policy corpus + coverage retrieval | |
-| 3 | Extraction agent + synthetic documents | |
-| 4 | Rules engine + adjudication | |
-| 5 | Supervisor graph, checkpointing, HITL | |
-| 6 | MCP server, fraud signal, cost routing | |
+| 1 | Data loaded, eval skeleton running | done |
+| 2 | Policy corpus + coverage retrieval | done |
+| 3 | Extraction agent + synthetic documents | done |
+| 4 | Rules engine + adjudication | done |
+| 5 | Claim graph, Postgres checkpointing, review queue | done |
+| 6 | MCP server, fraud signal, cost routing, deploy | in progress |
 
 ## Quick start
 
@@ -28,7 +28,24 @@ make profile     # code values used by the derived labels; check against the dat
 make golden      # freeze the 280-case golden set into evals/golden/
 make eval        # run the suite, write scorecard.json
 make check       # lint, types, import contract, tests
+make review      # adjuster review queue on http://localhost:8000
+make mcp         # MCP server over stdio
 ```
+
+Run a claim through the graph (three PDFs in a folder), then resume it after review:
+
+```bash
+uv run python -m graph.run start CLAIM_ID --docs path/to/claim/
+uv run python -m graph.run resume CLAIM_ID --decision PAY --reviewer you
+```
+
+## MCP server
+
+`mcp_server/server.py` exposes read-only tools: `search_policy`, `get_clause` (both by
+policy form and the edition in force on the date of loss), `settle_claim` (the rules
+engine as a calculator; it records nothing) and `claim_status`. Add it to an MCP client
+with the command `uv run python -m mcp_server.server` (stdio), or run
+`python -m mcp_server.server --http 8001`; Compose runs it as the `mcp` service.
 
 The LLM defaults to `llama3.2` through Ollama on the host (`LLM_PROVIDER=ollama`).
 
