@@ -101,3 +101,13 @@ def test_scanned_declarations_fall_back_to_ocr(golden_rows: list[dict], tmp_path
     got = extract("declarations", scanned)
     assert got.used_ocr
     assert got.fields.get("policy_number") == dec.policy_number
+
+
+def test_dates_render_without_platform_specific_codes() -> None:
+    import random
+    from datetime import date
+
+    from synth.render import fmt_date
+
+    seen = {fmt_date(date(2012, 6, 1), random.Random(i)) for i in range(40)}
+    assert seen == {"2012-06-01", "06/01/2012", "June 1, 2012"}

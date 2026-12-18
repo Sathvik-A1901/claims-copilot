@@ -94,7 +94,7 @@ def hallucinated_citation_rate(golden: pa.Table, recordings: Path | None = None)
     latest = files[-1]
     editions = list(_editions())
     facts = {f.claim_id: f for f in golden_facts()}
-    cited = invalid = sub = skipped = 0
+    cited = invalid = sub = quoted = skipped = 0
     for line in latest.read_text().splitlines():
         r = json.loads(line)
         f = facts.get(str(r["claim_id"]))
@@ -105,6 +105,7 @@ def hallucinated_citation_rate(golden: pa.Table, recordings: Path | None = None)
             cited += 1
             invalid += not c.valid
             sub += c.subpoint
+            quoted += c.quoted
     rate = invalid / cited if cited else 0.0
     return MetricResult(
         "hallucinated_citation_rate",
@@ -117,6 +118,7 @@ def hallucinated_citation_rate(golden: pa.Table, recordings: Path | None = None)
             "invalid": invalid,
             "subpoint_citations": sub,
             "subpoint_rate": round(sub / cited, 4) if cited else 0.0,
+            "quoted_text_citations": quoted,
             "claims_not_in_golden": skipped,
         },
     )
