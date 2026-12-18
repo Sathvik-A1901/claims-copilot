@@ -1,34 +1,180 @@
 {% extends "base.html" %}
 {% block title %}Claim {{ c.claim_id }}{% endblock %}
+{% block head %}
+<style>
+  .nav { display: flex; justify-content: space-between; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin: .4rem 0 1rem; flex-wrap: wrap; }
+  .meta span { margin-right: .9rem; }
+  .rec { text-align: right; } .rec .big { font-size: 1.3rem; font-weight: 700; }
+  .why { border: 1px solid #ff8182; border-left-width: 5px; }
+  .why.calm { border-color: #d0d7de; border-left-color: #8c959f; }
+  .item { display: grid; grid-template-columns: 200px 1fr; gap: .25rem 1rem; padding: .55rem 0; border-top: 1px dashed #eaeef2; }
+  .item:first-of-type { border-top: 0; }
+  .check b { color: #1f2328; } .check { color: #424a53; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .item { grid-template-columns: 1fr; } }
+  .notes { font-size: 15px; background: #f6f8fa; border-radius: 6px; padding: .6rem .8rem; margin: 0 0 .9rem; white-space: pre-line; }
+  .label { font-size: .8rem; color: #59636e; margin-bottom: .2rem; }
+  .steps td, .steps th { padding: .3rem .5rem; } .steps tr.tot td { font-weight: 700; border-top: 2px solid #d0d7de; }
+  .clause { border: 1px solid #eaeef2; border-radius: 6px; padding: .6rem .75rem; margin-bottom: .6rem; }
+  .clause.flag { border-color: #fb8f44; background: #fffaf5; }
+  .clause .h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; font-weight: 600; }
+  .clause p { margin: .35rem 0 0; color: #424a53; font-size: 13px; }
+  .clause details summary { cursor: pointer; color: #0969da; font-size: 13px; }
+  .facts td, .facts th { padding: .3rem .5rem; }
+  .f { display: grid; grid-template-columns: 110px 1fr; gap: .6rem .8rem; align-items: start; max-width: 760px; }
+  .f label { padding-top: .45rem; }
+  .seg { display: flex; gap: .5rem; } .seg input { position: absolute; opacity: 0; }
+  .seg label { padding: .45rem 1.1rem; border: 1px solid #d0d7de; border-radius: 6px; background: #f6f8fa; font-weight: 600; cursor: pointer; }
+  .seg input:checked + label.pay { background: #1f883d; border-color: #1a7f37; color: #fff; }
+  .seg input:checked + label.deny { background: #cf222e; border-color: #a40e26; color: #fff; }
+  .seg input:focus-visible + label { outline: 2px solid #0969da; }
+  input[type=text], input:not([type]) { font: 14px system-ui; padding: .4rem .55rem; border: 1px solid #d0d7de; border-radius: 6px; width: 100%; }
+  input:disabled { background: #f6f8fa; color: #59636e; }
+  .hint { font-size: .8rem; color: #59636e; } .warn { font-size: .8rem; color: #953800; }
+  .go { background: #1f883d; color: #fff; border: 0; border-radius: 6px; padding: .55rem 1.1rem; font: 600 14px system-ui; cursor: pointer; }
+</style>
+{% endblock %}
 {% block body %}
-<p><a href="/">← Review queue</a></p>
-<h1>Claim {{ c.claim_id }}</h1>
 {% set a = c.adjudication %}
-<table>
-  <tr><th>Policy form</th><td>{{ c.facts.form }}</td><th>Date of loss</th><td>{{ c.facts.date_of_loss }}</td></tr>
-  <tr><th>Building damage</th><td class="num">${{ "{:,.0f}".format(c.facts.building_damage or 0) }}</td>
-      <th>Contents damage</th><td class="num">${{ "{:,.0f}".format(c.facts.contents_damage or 0) }}</td></tr>
-  <tr><th>System decision</th><td>{{ a.decision }}{% if a.vetoed %} (engine vetoed {{ a.proposed }}){% endif %}</td>
-      <th>Engine amount</th><td class="num">${{ "{:,.2f}".format(a.engine_total or 0) }}</td></tr>
-  <tr><th>Cited clauses</th><td colspan="3">{{ a.citations | join(", ") }}</td></tr>
-</table>
-{% if c.notes %}<h2>Adjuster notes</h2><p class="notes">{{ c.notes }}</p>{% endif %}
-<div id="decision">
-{% if c.pending %}
-  <h2>Why it paused</h2>
-  <p>{% for r in c.pending.reasons %}<span class="reason">{{ r }}</span>{% endfor %}</p>
+{% set p = c.pending %}
+<div class="nav"><a href="/">← Review queue</a>
+  <span class="muted">{% if position %}Claim {{ position }} of {{ waiting }} waiting{% else %}{{ waiting }} waiting{% endif %}
+    {% if next_id %} · <a id="next" href="/claims/{{ next_id }}">Next →</a> <span class="kbd">J</span>{% endif %}</span></div>
+
+<div class="top">
+  <div>
+    <h1>Claim {{ c.claim_id }}</h1>
+    <div class="meta muted">
+      {% if c.facts.form %}<span>{{ c.facts.form | title }} form</span>{% endif %}
+      {% if c.facts.date_of_loss %}<span>Loss {{ c.facts.date_of_loss }}</span>{% endif %}
+      {% if edition %}<span>SFIP edition in force: {{ edition }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="rec">
+    <div class="muted">{% if p %}System would{% else %}System decided{% endif %}</div>
+    <div class="big"><span class="pill d-{{ a.decision }}">{{ a.decision }}</span> ${{ "{:,.2f}".format(a.amount or 0) }}</div>
+    {% if a.vetoed %}<div class="hint">Rules engine vetoed the model's {{ a.proposed }}</div>{% endif %}
+    {% if a.rationale %}<div class="hint" style="max-width:420px">Model: {{ a.rationale }}</div>{% endif %}
+  </div>
+</div>
+
+{% if p %}
+<div class="card why{% if reasons and reasons[0].kind.severity == 'info' %} calm{% endif %}">
+  {% set count = namespace(v=0) %}{% for r in reasons %}{% set count.v = count.v + (r.flags | length or 1) %}{% endfor %}
+  <h2>Why this claim needs you · {{ count.v }} reason{{ "s" if count.v != 1 }}</h2>
+  {% for r in reasons %}
+    {% if r.flags %}
+      {% for f in r.flags %}
+      <div class="item"><div><span class="pill sev-{{ r.kind.severity }}">{{ r.kind.label }}</span></div>
+        <div><b>{{ f.topic | capitalize }}.</b> The notes say “<mark>{{ f.phrase }}</mark>”.
+          {% if f.guide %}{{ f.guide.meaning }}<br><span class="check"><b>Check:</b> {{ f.guide.check }}</span>{% endif %}</div></div>
+      {% endfor %}
+    {% else %}
+      <div class="item"><div><span class="pill sev-{{ r.kind.severity }}">{{ r.kind.label }}</span></div>
+        <div>{{ r.text | capitalize }}.{% if r.check %}<br><span class="check"><b>Check:</b> {{ r.check }}</span>{% endif %}</div></div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="cols">
+  <div class="card">
+    <h2>Evidence</h2>
+    {% if c.notes %}<div class="label">Adjuster notes</div><p class="notes">{{ notes_html }}</p>{% endif %}
+    <table class="facts">
+      <tr><th>Building damage</th><td class="num">${{ "{:,.0f}".format(c.facts.building_damage or 0) }}</td>
+          <th>Contents damage</th><td class="num">${{ "{:,.0f}".format(c.facts.contents_damage or 0) }}</td></tr>
+    </table>
+    {% if steps %}
+    <div class="label" style="margin-top:.8rem">How the engine got ${{ "{:,.2f}".format(a.engine_total or 0) }}</div>
+    <table class="steps">
+      <tr><th>Coverage</th><th>Step</th><th>Clause</th><th class="num">Running amount</th></tr>
+      {% for s in steps %}
+      <tr><td>{{ s.coverage | capitalize }}</td>
+          <td>{{ s.rule | capitalize }}{% if s.note %} <span class="sub">({{ s.note }})</span>{% endif %}</td>
+          <td>{% if s.clause %}<a href="#clause-{{ s.clause }}">{{ s.clause }}</a>{% endif %}</td>
+          <td class="num">${{ "{:,.2f}".format(s.after) }}</td></tr>
+      {% endfor %}
+      <tr class="tot"><td colspan="3">Engine total</td><td class="num">${{ "{:,.2f}".format(a.engine_total or 0) }}</td></tr>
+    </table>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Policy text{% if edition %} (SFIP {{ edition }}{% if c.facts.form %}, {{ c.facts.form | title }}{% endif %}){% endif %}</h2>
+    {% for cl in clauses %}
+    <div class="clause{% if cl.why == 'flag' %} flag{% endif %}" id="clause-{{ cl.path }}">
+      <div class="h"><span>{{ cl.path }} {{ cl.title }}</span>
+        {% if cl.why == 'flag' %}<span class="pill sev-medium">red flag: {{ cl.flags | join(", ") }}</span>{% else %}<span class="sub">cited by engine</span>{% endif %}</div>
+      <p>“{{ cl.excerpt }}”</p>
+      {% if cl.full | length > cl.excerpt | length %}<details><summary>Full clause</summary><p>{{ cl.full }}</p></details>{% endif %}
+      <div class="sub">{{ cl.citation }}</div>
+    </div>
+    {% else %}
+    <p class="muted">Cited clauses: {{ a.citations | join(", ") or "none" }}</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card" id="decision">
+{% if p %}
   <h2>Decide</h2>
-  <form hx-post="/claims/{{ c.claim_id }}/decide" hx-target="#decision" hx-swap="innerHTML">
-    <label for="decision-select">Decision</label>
-    <select id="decision-select" name="decision"><option>PAY</option><option>DENY</option></select>
-    <label for="amount">Amount (blank = engine)</label>
-    <input id="amount" name="amount" inputmode="decimal" placeholder="{{ '%.2f' % (a.engine_total or 0) }}">
-    <label for="reviewer">Reviewer</label><input id="reviewer" name="reviewer" required>
-    <label for="note">Note</label><input id="note" name="note">
-    <span></span><button type="submit">Record decision</button>
+  <form class="f" hx-post="/claims/{{ c.claim_id }}/decide" hx-target="#decision" hx-swap="innerHTML"
+        data-system="{{ p.system_decision }}" data-amount="{{ '%.2f' % p.system_amount }}">
+    <span>Decision</span>
+    <div class="seg">
+      <input type="radio" id="d-pay" name="decision" value="PAY" {% if p.system_decision != 'DENY' %}checked{% endif %}><label class="pay" for="d-pay">Pay</label>
+      <input type="radio" id="d-deny" name="decision" value="DENY" {% if p.system_decision == 'DENY' %}checked{% endif %}><label class="deny" for="d-deny">Deny</label>
+    </div>
+    <label for="amount">Amount</label>
+    <div><input id="amount" name="amount" inputmode="decimal" placeholder="{{ '%.2f' % (a.engine_total or 0) }}">
+      <div class="hint" id="amount-hint">Blank pays the engine amount (${{ "{:,.2f}".format(a.engine_total or 0) }}). Capped at the policy limits: ${{ "{:,.0f}".format(a.engine_limits or 0) }}.</div></div>
+    <label for="note">Reason</label>
+    <div><input id="note" name="note" placeholder="Why you decided this way">
+      <div class="warn" id="override-warn" hidden>Differs from the system ({{ p.system_decision }} ${{ "{:,.2f}".format(p.system_amount) }}): a reason is required, and the decision is saved as an eval case.</div></div>
+    <label for="reviewer">Reviewer</label><input id="reviewer" name="reviewer" required autocomplete="name">
+    <span></span>
+    <div><button class="go" type="submit">Record decision</button>
+      <span class="hint">&nbsp;<span class="kbd">P</span> pay · <span class="kbd">D</span> deny · <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> record</span>
+      <div id="form-error"></div></div>
   </form>
 {% else %}
   {% include "_result.html" %}
 {% endif %}
 </div>
+
+<script>
+(function () {
+  const form = document.querySelector("#decision form");
+  document.body.addEventListener("htmx:responseError", (e) => {
+    const box = document.getElementById("form-error");
+    if (!box) return;
+    let msg = e.detail.xhr.responseText;
+    try { msg = JSON.parse(msg).detail; } catch (_) {}
+    box.innerHTML = ""; const d = document.createElement("div"); d.className = "error"; d.textContent = msg; box.appendChild(d);
+  });
+  document.body.addEventListener("htmx:afterSwap", () => { const n = document.getElementById("next-link"); if (n) n.focus(); });
+  document.addEventListener("keydown", (e) => {
+    const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && form) { form.requestSubmit(); return; }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "j") { const n = document.getElementById("next-link") || document.getElementById("next"); if (n) location = n.href; }
+    if (form && (e.key === "p" || e.key === "d")) { form.querySelector(e.key === "p" ? "#d-pay" : "#d-deny").click(); }
+  });
+  if (!form) return;
+  const reviewer = form.querySelector("#reviewer"), amount = form.querySelector("#amount"), note = form.querySelector("#note");
+  reviewer.value = localStorage.getItem("reviewer") || "";
+  reviewer.addEventListener("change", () => localStorage.setItem("reviewer", reviewer.value.trim()));
+  function sync() {
+    const d = form.querySelector("input[name=decision]:checked").value;
+    amount.disabled = d === "DENY";
+    if (d === "DENY") amount.value = "";
+    const amt = parseFloat(amount.value.replace(/[$,]/g, ""));
+    const differs = d !== form.dataset.system || (d === "PAY" && !isNaN(amt) && Math.abs(amt - parseFloat(form.dataset.amount)) > 1);
+    form.querySelector("#override-warn").hidden = !differs;
+    note.required = differs;
+  }
+  form.addEventListener("change", sync); amount.addEventListener("input", sync); sync();
+})();
+</script>
 {% endblock %}

@@ -1,33 +1,77 @@
 {% extends "base.html" %}
+{% block head %}
+<style>
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .75rem; margin: 1rem 0; }
+  .tile { display: block; background: #fff; border: 1px solid #d0d7de; border-top: 4px solid #8c959f; border-radius: 8px; padding: .6rem .75rem; color: inherit; }
+  .tile:hover { text-decoration: none; border-color: #0969da; }
+  .tile.on { outline: 2px solid #0969da; }
+  .tile.empty { opacity: .55; }
+  .tile .k { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+  .tile.sev-high { border-top-color: #cf222e; } .tile.sev-medium { border-top-color: #fb8f44; }
+  .tile.sev-low { border-top-color: #d4a72c; } .tile.sev-info { border-top-color: #8c959f; }
+  .tile.sev-high, .tile.sev-medium, .tile.sev-low, .tile.sev-info { background: #fff; color: inherit; }
+  .bar { display: flex; gap: .6rem; align-items: baseline; margin-bottom: .6rem; flex-wrap: wrap; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+</style>
+{% endblock %}
 {% block body %}
-<h1>Review queue</h1>
-<h2>Waiting for review ({{ claims | length }})</h2>
-{% if not claims %}<p>No claims are waiting for review.</p>{% else %}
+<div class="head"><h1>Review queue</h1>
+  <span class="muted">Waiting for review ({{ total }}){% if decided %} · <a href="#decided">Decided ({{ decided | length }})</a>{% endif %}</span></div>
+
+<div class="tiles">
+  {% for k in kinds %}
+  <a class="tile sev-{{ k.severity }}{% if kind == k.key %} on{% endif %}{% if not counts[k.key] %} empty{% endif %}"
+     href="/?{% if kind != k.key %}kind={{ k.key }}&{% endif %}sort={{ sort }}">
+    <div class="k">{{ counts[k.key] }}</div><div>{{ k.label }}</div><div class="sub">{{ k.blurb }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="bar">
+  <span class="muted">Sort:</span>
+  {% for key, label in [("risk", "Highest risk first"), ("amount", "Largest amount"), ("loss", "Oldest loss")] %}
+    {% if sort == key %}<strong>{{ label }}</strong>{% else %}<a href="/?{% if kind %}kind={{ kind }}&{% endif %}sort={{ key }}">{{ label }}</a>{% endif %}{% if not loop.last %} ·{% endif %}
+  {% endfor %}
+  {% if kind %}<span class="muted">· showing {{ claims | length }} of {{ total }} · <a href="/?sort={{ sort }}">clear filter</a></span>{% endif %}
+</div>
+
+{% if not claims %}<div class="card">No claims are waiting for review{% if kind %} for this reason{% endif %}.</div>{% else %}
+<div class="card" style="padding:0">
 <table>
-  <tr><th>Claim</th><th>Why it paused</th><th>System</th><th class="num">Engine amount</th></tr>
+  <tr><th>Claim</th><th>Why it needs you</th><th>Form</th><th>Loss</th><th>System</th><th class="num">Engine amount</th></tr>
   {% for c in claims %}
   <tr>
     <td><a href="/claims/{{ c.claim_id }}">{{ c.claim_id }}</a></td>
-    <td>{% for r in c.reasons %}<span class="reason">{{ r }}</span>{% endfor %}</td>
-    <td>{{ c.system_decision }}</td>
+    <td>
+      {% for r in c.triage %}<span class="pill sev-{{ r.kind.severity }}" title="{{ r.text }}">{{ r.kind.label }}</span>{% endfor %}
+      {% set phrases = c.triage | map(attribute="phrases") | sum(start=[]) %}
+      {% if phrases %}<div class="sub">{% for p in phrases %}“{{ p }}”{% if not loop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+    </td>
+    <td>{{ (c.form or "") | title }}</td>
+    <td>{{ c.date_of_loss or "" }}</td>
+    <td><span class="pill d-{{ c.system_decision }}">{{ c.system_decision }}</span></td>
     <td class="num">${{ "{:,.2f}".format(c.engine_total) }}</td>
   </tr>
   {% endfor %}
 </table>
+</div>
 {% endif %}
+
 {% if decided %}
-<h2>Decided ({{ decided | length }})</h2>
+<div id="decided" style="height:1rem"></div><h2>Decided ({{ decided | length }})</h2>
+<div class="card" style="padding:0">
 <table>
   <tr><th>Claim</th><th>Form</th><th>Decision</th><th class="num">Amount</th><th>By</th></tr>
   {% for c in decided %}
   <tr>
     <td><a href="/claims/{{ c.claim_id }}">{{ c.claim_id }}</a></td>
-    <td>{{ c.form or "" }}</td>
-    <td>{{ c.final.decision }}</td>
+    <td>{{ (c.form or "") | title }}</td>
+    <td><span class="pill d-{{ c.final.decision }}">{{ c.final.decision }}</span></td>
     <td class="num">${{ "{:,.2f}".format(c.final.amount) }}</td>
     <td>{{ c.final.by }}</td>
   </tr>
   {% endfor %}
 </table>
+</div>
 {% endif %}
 {% endblock %}

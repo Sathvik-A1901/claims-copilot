@@ -23,7 +23,7 @@ from typing import Any
 import uvicorn
 from langgraph.checkpoint.memory import InMemorySaver
 
-from corpus.editions import build_editions
+from corpus.editions import Edition, build_editions
 from evals.paths import current_golden
 from graph.build import Deps, make_graph, thread_config
 from graph.overrides import JsonlOverrides
@@ -31,7 +31,7 @@ from review_ui.app import create_app
 from synth.generate import generate
 
 
-def seed(n: int, llm: bool, workdir: Path) -> tuple[Any, Counter[str]]:
+def seed(n: int, llm: bool, workdir: Path) -> tuple[Any, Counter[str], list[Edition]]:
     client = None
     if llm:
         from llm.client import OllamaClient
@@ -50,7 +50,7 @@ def seed(n: int, llm: bool, workdir: Path) -> tuple[Any, Counter[str]]:
         status = "paused for review" if "__interrupt__" in out else out["final"]["decision"]
         tally[status] += 1
         print(f"  {i}/{len(docs)} claim {cid}: {status}", flush=True)
-    return graph, tally
+    return graph, tally, deps.editions
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -62,7 +62,7 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     workdir = Path(tempfile.mkdtemp(prefix="claims-copilot-demo-"))
     print(f"Running {args.claims} golden claims through the graph (documents in {workdir})")
-    graph, tally = seed(args.claims, args.llm, workdir)
+    graph, tally, editions = seed(args.claims, args.llm, workdir)
     print(f"Done: {dict(tally)}")
 
     @contextmanager
@@ -73,7 +73,9 @@ def main(argv: list[str] | None = None) -> None:
     print(f"Review queue: {url}  (Ctrl+C to stop)")
     if not args.no_browser:
         threading.Timer(1.5, webbrowser.open, [url]).start()
-    uvicorn.run(create_app(factory), host="127.0.0.1", port=args.port, log_level="warning")
+    uvicorn.run(
+        create_app(factory, editions), host="127.0.0.1", port=args.port, log_level="warning"
+    )
 
 
 if __name__ == "__main__":

@@ -60,10 +60,16 @@ def test_claim_page_shows_reasons_notes_and_form(setup) -> None:  # type: ignore
 
 def test_decide_resumes_the_claim_and_records_override(setup) -> None:  # type: ignore[no-untyped-def]
     client, sink = setup
-    r = client.post("/claims/paused-1/decide", data={"decision": "DENY", "reviewer": "kim"})
+    no_reason = client.post("/claims/paused-1/decide", data={"decision": "DENY", "reviewer": "kim"})
+    assert no_reason.status_code == 422 and "reason is required" in no_reason.text
+    r = client.post(
+        "/claims/paused-1/decide",
+        data={"decision": "DENY", "reviewer": "kim", "note": "claimed amount not supported"},
+    )
     assert r.status_code == 200 and "Recorded: <strong>DENY</strong>" in r.text
     assert "saved as an eval case" in r.text
     assert sink.read()[0]["review"]["decision"] == "DENY"
+    assert "Queue is empty" in r.text  # it was the only claim waiting
     page = client.get("/").text
     assert "paused-1" not in waiting(page) and "Decided (2)" in page
     again = client.post("/claims/paused-1/decide", data={"decision": "PAY", "reviewer": "kim"})
@@ -77,3 +83,19 @@ def test_bad_input_is_rejected(setup) -> None:  # type: ignore[no-untyped-def]
     maybe = {"decision": "MAYBE", "reviewer": "kim"}
     assert client.post("/claims/paused-1/decide", data=maybe).status_code == 422
     assert "paused-1" in waiting(client.get("/").text)  # still waiting
+
+
+def test_queue_tiles_filter_and_sort(setup) -> None:  # type: ignore[no-untyped-def]
+    client, _ = setup
+    page = client.get("/").text
+    assert "Highest risk first" in page and 'href="/?kind=' in page
+    assert "paused-1" in waiting(client.get("/?kind=documents&sort=amount").text)
+    assert "paused-1" not in waiting(client.get("/?kind=injection").text)
+
+
+def test_claim_page_shows_engine_steps_and_policy_text(setup) -> None:  # type: ignore[no-untyped-def]
+    client, _ = setup
+    page = client.get("/claims/paused-1").text
+    assert "How the engine got" in page and "Why this claim needs you" in page
+    assert "SFIP edition in force" in page and "44 CFR Part 61" in page
+    assert 'name="decision" value="DENY"' in page

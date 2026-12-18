@@ -1,4 +1,7 @@
 {% if c.final %}
-<p class="done">Recorded: <strong>{{ c.final.decision }}</strong> ${{ "{:,.2f}".format(c.final.amount) }}
-  by {{ c.final.by }}{% if c.review and c.review.overrode %} (differs from the system's decision; saved as an eval case){% endif %}.</p>
+<div class="done">Recorded: <strong>{{ c.final.decision }}</strong> ${{ "{:,.2f}".format(c.final.amount) }}
+  by {{ c.final.by }}{% if c.review and c.review.overrode %} (differs from the system's decision; saved as an eval case){% endif %}.
+  {% if c.review and c.review.note %}<div class="sub">Reason: {{ c.review.note }}</div>{% endif %}
+  {% if next_id is defined %}<div style="margin-top:.5rem">{% if next_id %}<a id="next-link" href="/claims/{{ next_id }}" autofocus>Next waiting claim: {{ next_id }} →</a>{% else %}<a href="/">Queue is empty. Back to the queue</a>{% endif %}</div>{% endif %}
+</div>
 {% endif %}
